@@ -1,11 +1,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes.stocks import router as stocks_router
+
+
 app = FastAPI(
     title="AlphaVision AI API",
     description="AI-powered investment research and market intelligence platform.",
     version="0.1.0",
 )
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -14,6 +18,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+app.include_router(stocks_router)
 
 
 @app.get("/")
