@@ -1,5 +1,6 @@
 import { useState } from "react";
 import StockChart from "./components/stocks/StockChart";
+import StockSummary from "./components/stocks/StockSummary";
 import { getStockHistory } from "./services/stockService";
 import type { StockHistoryResponse } from "./types/stock";
 
@@ -25,7 +26,8 @@ function App() {
     try {
       const data = await getStockHistory(trimmedSymbol);
       setStockData(data);
-    } catch {
+    } catch (err) {
+      console.error(err);
       setStockData(null);
       setError("Unable to fetch stock data.");
     } finally {
@@ -44,6 +46,11 @@ function App() {
           value={symbol}
           onChange={(event) => setSymbol(event.target.value)}
           placeholder="Enter stock symbol"
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              handleSearch();
+            }
+          }}
         />
 
         <button onClick={handleSearch} disabled={loading}>
@@ -55,11 +62,10 @@ function App() {
 
       {stockData && (
         <section>
-          <h2>{stockData.symbol}</h2>
-
-          <p>
-            Historical records: {stockData.count}
-          </p>
+          <StockSummary
+            symbol={stockData.symbol}
+            data={stockData.data}
+          />
 
           <StockChart data={stockData.data} />
         </section>
