@@ -1,28 +1,69 @@
-import { useEffect, useState } from "react";
-import { checkBackendHealth } from "./services/api";
+import { useState } from "react";
+import StockChart from "./components/stocks/StockChart";
+import { getStockHistory } from "./services/stockService";
+import type { StockHistoryResponse } from "./types/stock";
 
 function App() {
-  const [backendStatus, setBackendStatus] = useState("Checking...");
+  const [symbol, setSymbol] = useState("RELIANCE.NS");
+  const [stockData, setStockData] =
+    useState<StockHistoryResponse | null>(null);
+
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    checkBackendHealth()
-      .then((data) => {
-        setBackendStatus(data.status);
-      })
-      .catch(() => {
-        setError("Backend connection failed");
-      });
-  }, []);
+  async function handleSearch() {
+    const trimmedSymbol = symbol.trim().toUpperCase();
+
+    if (!trimmedSymbol) {
+      setError("Please enter a stock symbol.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const data = await getStockHistory(trimmedSymbol);
+      setStockData(data);
+    } catch {
+      setStockData(null);
+      setError("Unable to fetch stock data.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <main>
       <h1>AlphaVision AI</h1>
-      <p>AI-Powered Market Intelligence Platform</p>
 
-      <p>
-        Backend: {error ? error : backendStatus}
-      </p>
+      <p>Indian Market Intelligence Platform</p>
+
+      <div>
+        <input
+          value={symbol}
+          onChange={(event) => setSymbol(event.target.value)}
+          placeholder="Enter stock symbol"
+        />
+
+        <button onClick={handleSearch} disabled={loading}>
+          {loading ? "Loading..." : "Analyze"}
+        </button>
+      </div>
+
+      {error && <p>{error}</p>}
+
+      {stockData && (
+        <section>
+          <h2>{stockData.symbol}</h2>
+
+          <p>
+            Historical records: {stockData.count}
+          </p>
+
+          <StockChart data={stockData.data} />
+        </section>
+      )}
     </main>
   );
 }
