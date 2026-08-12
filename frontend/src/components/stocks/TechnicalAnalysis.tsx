@@ -7,16 +7,26 @@ interface TechnicalAnalysisProps {
 function TechnicalAnalysis({
   analysis,
 }: TechnicalAnalysisProps) {
+
   const getRsiStatus = (rsi: number) => {
     if (rsi >= 70) {
-      return "Overbought";
+      return {
+        label: "Overbought",
+        className: "warning",
+      };
     }
 
     if (rsi <= 30) {
-      return "Oversold";
+      return {
+        label: "Oversold",
+        className: "positive",
+      };
     }
 
-    return "Neutral";
+    return {
+      label: "Neutral",
+      className: "neutral",
+    };
   };
 
   const getMacdStatus = (
@@ -24,28 +34,46 @@ function TechnicalAnalysis({
     signal: number,
   ) => {
     if (macd > signal) {
-      return "Bullish";
+      return {
+        label: "Bullish",
+        className: "positive",
+      };
     }
 
     if (macd < signal) {
-      return "Bearish";
+      return {
+        label: "Bearish",
+        className: "negative",
+      };
     }
 
-    return "Neutral";
+    return {
+      label: "Neutral",
+      className: "neutral",
+    };
   };
 
   const getVolatilityStatus = (
     volatility: number,
   ) => {
     if (volatility >= 0.4) {
-      return "High";
+      return {
+        label: "High",
+        className: "negative",
+      };
     }
 
     if (volatility >= 0.2) {
-      return "Moderate";
+      return {
+        label: "Moderate",
+        className: "warning",
+      };
     }
 
-    return "Low";
+    return {
+      label: "Low",
+      className: "positive",
+    };
   };
 
   const formatPrice = (value: number) =>
@@ -54,78 +82,154 @@ function TechnicalAnalysis({
       maximumFractionDigits: 2,
     })}`;
 
+  const rsiStatus =
+    getRsiStatus(analysis.rsi_14);
+
+  const macdStatus =
+    getMacdStatus(
+      analysis.macd,
+      analysis.macd_signal,
+    );
+
+  const volatilityStatus =
+    getVolatilityStatus(
+      analysis.volatility_20,
+    );
+
   return (
-    <section>
-      <h2>Technical Analysis</h2>
+    <section className="technical-card">
 
-      <div>
+      <div className="technical-header">
         <div>
-          <span>RSI 14</span>
+          <span className="section-label">
+            TECHNICAL INDICATORS
+          </span>
 
-          <strong>
-            {analysis.rsi_14.toFixed(2)}
-          </strong>
-
-          <small>
-            {getRsiStatus(analysis.rsi_14)}
-          </small>
+          <h3>
+            Technical Analysis
+          </h3>
         </div>
 
-        <div>
-          <span>MACD</span>
-
-          <strong>
-            {analysis.macd.toFixed(2)}
-          </strong>
-
-          <small>
-            {getMacdStatus(
-              analysis.macd,
-              analysis.macd_signal,
-            )}
-          </small>
-        </div>
-
-        <div>
-          <span>Volatility</span>
-
-          <strong>
-            {(analysis.volatility_20 * 100).toFixed(2)}%
-          </strong>
-
-          <small>
-            {getVolatilityStatus(
-              analysis.volatility_20,
-            )}
-          </small>
-        </div>
+        <span className="ai-chip">
+          AI READY
+        </span>
       </div>
 
-      <div>
-        <div>
-          <span>SMA 20</span>
+      <div className="indicator-list">
 
-          <strong>
-            {formatPrice(analysis.sma_20)}
-          </strong>
+        <div className="indicator">
+
+          <div>
+            <span className="indicator-name">
+              RSI 14
+            </span>
+
+            <small>
+              Momentum
+            </small>
+          </div>
+
+          <div className="indicator-value">
+            <strong>
+              {analysis.rsi_14.toFixed(2)}
+            </strong>
+
+            <span
+              className={`indicator-status ${rsiStatus.className}`}
+            >
+              {rsiStatus.label}
+            </span>
+          </div>
+
         </div>
 
-        <div>
-          <span>SMA 50</span>
+        <div className="indicator">
 
-          <strong>
-            {formatPrice(analysis.sma_50)}
-          </strong>
+          <div>
+            <span className="indicator-name">
+              MACD
+            </span>
+
+            <small>
+              Trend momentum
+            </small>
+          </div>
+
+          <div className="indicator-value">
+            <strong>
+              {analysis.macd.toFixed(2)}
+            </strong>
+
+            <span
+              className={`indicator-status ${macdStatus.className}`}
+            >
+              {macdStatus.label}
+            </span>
+          </div>
+
         </div>
 
-        <div>
-          <span>EMA 20</span>
+        <div className="indicator">
 
-          <strong>
-            {formatPrice(analysis.ema_20)}
-          </strong>
+          <div>
+            <span className="indicator-name">
+              Volatility
+            </span>
+
+            <small>
+              20 day
+            </small>
+          </div>
+
+          <div className="indicator-value">
+            <strong>
+              {(analysis.volatility_20 * 100).toFixed(2)}%
+            </strong>
+
+            <span
+              className={`indicator-status ${volatilityStatus.className}`}
+            >
+              {volatilityStatus.label}
+            </span>
+          </div>
+
         </div>
+
       </div>
+
+      <div className="moving-average">
+
+        <div className="ma-title">
+          Moving Averages
+        </div>
+
+        <div className="ma-grid">
+
+          <div>
+            <span>SMA 20</span>
+            <strong>
+              {formatPrice(analysis.sma_20)}
+            </strong>
+          </div>
+
+          <div>
+            <span>SMA 50</span>
+            <strong>
+              {formatPrice(analysis.sma_50)}
+            </strong>
+          </div>
+
+          <div>
+            <span>EMA 20</span>
+            <strong>
+              {formatPrice(analysis.ema_20)}
+            </strong>
+          </div>
+
+        </div>
+
+      </div>
+
     </section>
   );
 }

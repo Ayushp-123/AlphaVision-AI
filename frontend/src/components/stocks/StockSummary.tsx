@@ -5,15 +5,23 @@ interface StockSummaryProps {
   data: StockDataPoint[];
 }
 
-function StockSummary({ symbol, data }: StockSummaryProps) {
+function StockSummary({
+  symbol,
+  data,
+}: StockSummaryProps) {
   if (!data.length) {
     return null;
   }
 
   const latest = data[data.length - 1];
-  const previous = data.length > 1 ? data[data.length - 2] : latest;
 
-  const priceChange = latest.Close - previous.Close;
+  const previous =
+    data.length > 1
+      ? data[data.length - 2]
+      : latest;
+
+  const priceChange =
+    latest.Close - previous.Close;
 
   const percentageChange =
     previous.Close !== 0
@@ -38,44 +46,79 @@ function StockSummary({ symbol, data }: StockSummaryProps) {
     return value.toString();
   };
 
+  const isPositive = priceChange >= 0;
+
   return (
-    <section>
-      <div>
-        <h2>{symbol}</h2>
+    <section className="stock-card">
+
+      <div className="stock-heading">
 
         <div>
-          <strong>{formatPrice(latest.Close)}</strong>
+          <span className="section-label">
+            NSE EQUITY
+          </span>
 
-          <span>
-            {priceChange >= 0 ? "+" : ""}
-            {formatPrice(priceChange)} (
-            {percentageChange >= 0 ? "+" : ""}
+          <h2>{symbol}</h2>
+        </div>
+
+        <div className="price-block">
+
+          <strong>
+            {formatPrice(latest.Close)}
+          </strong>
+
+          <span
+            className={
+              isPositive
+                ? "price-change positive"
+                : "price-change negative"
+            }
+          >
+            {isPositive ? "+" : ""}
+            {formatPrice(priceChange)}
+
+            {" "}
+
+            ({isPositive ? "+" : ""}
             {percentageChange.toFixed(2)}%)
           </span>
+
         </div>
+
       </div>
 
-      <div>
-        <div>
+      <div className="market-stats">
+
+        <div className="stat">
           <span>Open</span>
-          <strong>{formatPrice(latest.Open)}</strong>
+          <strong>
+            {formatPrice(latest.Open)}
+          </strong>
         </div>
 
-        <div>
+        <div className="stat">
           <span>High</span>
-          <strong>{formatPrice(latest.High)}</strong>
+          <strong>
+            {formatPrice(latest.High)}
+          </strong>
         </div>
 
-        <div>
+        <div className="stat">
           <span>Low</span>
-          <strong>{formatPrice(latest.Low)}</strong>
+          <strong>
+            {formatPrice(latest.Low)}
+          </strong>
         </div>
 
-        <div>
+        <div className="stat">
           <span>Volume</span>
-          <strong>{formatVolume(latest.Volume)}</strong>
+          <strong>
+            {formatVolume(latest.Volume)}
+          </strong>
         </div>
+
       </div>
+
     </section>
   );
 }
