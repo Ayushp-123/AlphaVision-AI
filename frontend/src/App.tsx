@@ -1,16 +1,20 @@
 import {
   BrowserRouter,
-  Routes,
+  Navigate,
   Route,
+  Routes,
 } from "react-router-dom";
 
 import LandingPage from "./pages/LandingPage";
+import LoginPage from "./pages/LoginPage";
+import SignupPage from "./pages/SignupPage";
 import StockDashboard from "./pages/StockDashboard";
+
+import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 function App() {
   return (
     <BrowserRouter>
-
       <Routes>
 
         {/* Public landing page */}
@@ -19,14 +23,39 @@ function App() {
           element={<LandingPage />}
         />
 
-        {/* Stock analysis application */}
+        {/* Authentication */}
+        <Route
+          path="/login"
+          element={<LoginPage />}
+        />
+
+        <Route
+          path="/signup"
+          element={<SignupPage />}
+        />
+
+        {/* Protected application */}
         <Route
           path="/app"
-          element={<StockDashboard />}
+          element={
+            <ProtectedRoute>
+              <StockDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Unknown routes */}
+        <Route
+          path="*"
+          element={
+            <Navigate
+              to="/"
+              replace
+            />
+          }
         />
 
       </Routes>
-
     </BrowserRouter>
   );
 }
