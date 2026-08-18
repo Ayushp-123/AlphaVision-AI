@@ -52,3 +52,4 @@ class MarketDataService:
         data = data.dropna(subset=required_columns)
 
         return data
+    

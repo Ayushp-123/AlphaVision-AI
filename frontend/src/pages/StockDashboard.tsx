@@ -1,4 +1,11 @@
-import { useState } from "react";
+import {
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  useSearchParams,
+} from "react-router-dom";
 
 import Sidebar from "../components/layout/Sidebar";
 
@@ -37,33 +44,82 @@ const TIMEFRAMES = [
   },
 ];
 
+function normalizeSymbol(
+  value: string,
+) {
+  const trimmed =
+    value.trim().toUpperCase();
+
+  if (!trimmed) {
+    return "";
+  }
+
+  if (trimmed.endsWith(".NS")) {
+    return trimmed;
+  }
+
+  return `${trimmed}.NS`;
+}
+
 function StockDashboard() {
-  const [symbol, setSymbol] =
-    useState("RELIANCE.NS");
+  const [
+    searchParams,
+  ] = useSearchParams();
 
-  const [selectedPeriod, setSelectedPeriod] =
-    useState("1mo");
+  const [
+    symbol,
+    setSymbol,
+  ] = useState(
+    normalizeSymbol(
+      searchParams.get("symbol") ||
+        "RELIANCE.NS",
+    ),
+  );
 
-  const [stockData, setStockData] =
-    useState<StockHistoryResponse | null>(
-      null,
-    );
+  const [
+    selectedPeriod,
+    setSelectedPeriod,
+  ] = useState("1mo");
 
-  const [analysis, setAnalysis] =
-    useState<StockAnalysisResponse | null>(
-      null,
-    );
+  const [
+    stockData,
+    setStockData,
+  ] = useState<StockHistoryResponse | null>(
+    null,
+  );
 
-  const [loading, setLoading] =
-    useState(false);
+  const [
+    analysis,
+    setAnalysis,
+  ] = useState<StockAnalysisResponse | null>(
+    null,
+  );
 
-  const [error, setError] =
-    useState("");
+  const [
+    loading,
+    setLoading,
+  ] = useState(false);
+
+  const [
+    error,
+    setError,
+  ] = useState("");
 
   async function fetchStockData(
     stockSymbol: string,
     period: string,
   ) {
+    const normalizedSymbol =
+      normalizeSymbol(stockSymbol);
+
+    if (!normalizedSymbol) {
+      setError(
+        "Please enter a stock symbol.",
+      );
+
+      return;
+    }
+
     setLoading(true);
     setError("");
 
@@ -73,20 +129,27 @@ function StockDashboard() {
         technicalAnalysis,
       ] = await Promise.all([
         getStockHistory(
-          stockSymbol,
+          normalizedSymbol,
           period,
           "1d",
         ),
 
         getStockAnalysis(
-          stockSymbol,
+          normalizedSymbol,
           "1y",
           "1d",
         ),
       ]);
 
+      setSymbol(
+        normalizedSymbol,
+      );
+
       setStockData(history);
-      setAnalysis(technicalAnalysis);
+
+      setAnalysis(
+        technicalAnalysis,
+      );
     } catch (err) {
       console.error(
         "Market data error:",
@@ -104,11 +167,37 @@ function StockDashboard() {
     }
   }
 
-  async function handleSearch() {
-    const trimmedSymbol =
-      symbol.trim().toUpperCase();
+  useEffect(() => {
+    const urlSymbol =
+      searchParams.get("symbol");
 
-    if (!trimmedSymbol) {
+    if (!urlSymbol) {
+      return;
+    }
+
+    const normalizedSymbol =
+      normalizeSymbol(urlSymbol);
+
+    setSymbol(
+      normalizedSymbol,
+    );
+
+    fetchStockData(
+      normalizedSymbol,
+      selectedPeriod,
+    );
+
+    // We intentionally only react to
+    // the URL symbol here.
+    // Timeframe changes are handled separately.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  async function handleSearch() {
+    const normalizedSymbol =
+      normalizeSymbol(symbol);
+
+    if (!normalizedSymbol) {
       setError(
         "Please enter a stock symbol.",
       );
@@ -116,10 +205,8 @@ function StockDashboard() {
       return;
     }
 
-    setSymbol(trimmedSymbol);
-
     await fetchStockData(
-      trimmedSymbol,
+      normalizedSymbol,
       selectedPeriod,
     );
   }
@@ -129,15 +216,15 @@ function StockDashboard() {
   ) {
     setSelectedPeriod(period);
 
-    const trimmedSymbol =
-      symbol.trim().toUpperCase();
+    const normalizedSymbol =
+      normalizeSymbol(symbol);
 
-    if (!trimmedSymbol) {
+    if (!normalizedSymbol) {
       return;
     }
 
     await fetchStockData(
-      trimmedSymbol,
+      normalizedSymbol,
       period,
     );
   }
@@ -158,7 +245,8 @@ function StockDashboard() {
               ) *
                 0.8 +
               Number(
-                latestAnalysis.macd > 0
+                latestAnalysis.macd >
+                  0
                   ? 15
                   : -15,
               ) +
@@ -173,7 +261,9 @@ function StockDashboard() {
       : 0;
 
   const score =
-    Math.round(technicalScore);
+    Math.round(
+      technicalScore,
+    );
 
   const aiHeadline =
     latestAnalysis &&
@@ -199,6 +289,7 @@ function StockDashboard() {
         <header className="dashboard-topbar">
 
           <div className="mobile-brand">
+
             <div className="brand-mark">
               A
             </div>
@@ -206,11 +297,14 @@ function StockDashboard() {
             <strong>
               AlphaVision AI
             </strong>
+
           </div>
 
           <div className="topbar-search">
 
-            <span>⌕</span>
+            <span>
+              ⌕
+            </span>
 
             <input
               value={symbol}
@@ -220,7 +314,10 @@ function StockDashboard() {
                 )
               }
               onKeyDown={(event) => {
-                if (event.key === "Enter") {
+                if (
+                  event.key ===
+                  "Enter"
+                ) {
                   handleSearch();
                 }
               }}
@@ -267,6 +364,7 @@ function StockDashboard() {
 
           {error && (
             <div className="error-card">
+
               <strong>
                 Something went wrong
               </strong>
@@ -274,14 +372,17 @@ function StockDashboard() {
               <p>
                 {error}
               </p>
+
             </div>
           )}
 
           {loading && (
             <div className="loading-card">
+
               <div className="loader" />
 
               <div>
+
                 <strong>
                   Analyzing {symbol}
                 </strong>
@@ -290,294 +391,328 @@ function StockDashboard() {
                   Fetching market data and
                   calculating indicators...
                 </p>
+
               </div>
+
             </div>
           )}
 
-          {stockData && !loading && (
-            <>
-
-              <StockHeader
-                symbol={
-                  stockData.symbol
-                }
-                data={
-                  stockData.data
-                }
-              />
-
-              <div className="dashboard-timeframe">
-
-                <div>
-                  <span className="section-label">
-                    PRICE PERFORMANCE
-                  </span>
-
-                  <h2>
-                    Historical Price
-                  </h2>
-                </div>
-
-                <div className="timeframe-buttons">
-
-                  {TIMEFRAMES.map(
-                    (timeframe) => (
-                      <button
-                        key={
-                          timeframe.period
-                        }
-                        className={
-                          selectedPeriod ===
-                          timeframe.period
-                            ? "timeframe active"
-                            : "timeframe"
-                        }
-                        onClick={() =>
-                          handleTimeframeChange(
-                            timeframe.period,
-                          )
-                        }
-                        disabled={loading}
-                      >
-                        {
-                          timeframe.label
-                        }
-                      </button>
-                    ),
-                  )}
-
-                </div>
-
-              </div>
-
-              <section className="main-chart-card">
-
-                <div className="chart-card-header">
-
-                  <div>
-                    <span className="chart-period">
-                      {selectedPeriod.toUpperCase()}
-                    </span>
-
-                    <span className="chart-live">
-                      ● LIVE DATA
-                    </span>
-                  </div>
-
-                  <span className="chart-currency">
-                    INR
-                  </span>
-
-                </div>
-
-                <StockChart
+          {stockData &&
+            !loading && (
+              <>
+                <StockHeader
+                  symbol={
+                    stockData.symbol
+                  }
                   data={
                     stockData.data
                   }
                 />
 
-              </section>
+                <div className="dashboard-timeframe">
 
-              {latestAnalysis && (
-                <>
+                  <div>
 
-                  <section className="ai-insight-card">
+                    <span className="section-label">
+                      PRICE PERFORMANCE
+                    </span>
 
-                    <div className="ai-insight-icon">
-                      ✦
-                    </div>
+                    <h2>
+                      Historical Price
+                    </h2>
 
-                    <div className="ai-insight-content">
+                  </div>
 
-                      <div className="ai-insight-label">
-                        AI MARKET INSIGHT
-                      </div>
+                  <div className="timeframe-buttons">
 
-                      <h3>
-                        {aiHeadline}
-                      </h3>
+                    {TIMEFRAMES.map(
+                      (timeframe) => (
+                        <button
+                          key={
+                            timeframe.period
+                          }
+                          className={
+                            selectedPeriod ===
+                            timeframe.period
+                              ? "timeframe active"
+                              : "timeframe"
+                          }
+                          onClick={() =>
+                            handleTimeframeChange(
+                              timeframe.period,
+                            )
+                          }
+                          disabled={
+                            loading
+                          }
+                        >
+                          {
+                            timeframe.label
+                          }
+                        </button>
+                      ),
+                    )}
 
-                      <p>
-                        {aiDescription}
-                      </p>
+                  </div>
 
-                    </div>
+                </div>
 
-                    <div className="technical-score">
+                <section className="main-chart-card">
 
-                      <span>
-                        TECHNICAL SCORE
+                  <div className="chart-card-header">
+
+                    <div>
+
+                      <span className="chart-period">
+                        {selectedPeriod.toUpperCase()}
                       </span>
 
-                      <strong>
-                        {score}
-                        <small>
-                          /100
-                        </small>
-                      </strong>
-
-                      <div className="score-track">
-                        <div
-                          className="score-fill"
-                          style={{
-                            width: `${score}%`,
-                          }}
-                        />
-                      </div>
+                      <span className="chart-live">
+                        ● LIVE DATA
+                      </span>
 
                     </div>
 
-                  </section>
+                    <span className="chart-currency">
+                      INR
+                    </span>
 
-                  <section className="indicators-section">
+                  </div>
 
-                    <div className="section-heading-row">
+                  <StockChart
+                    data={
+                      stockData.data
+                    }
+                  />
 
-                      <div>
-                        <span className="section-label">
-                          TECHNICAL INDICATORS
+                </section>
+
+                {latestAnalysis && (
+                  <>
+                    <section className="ai-insight-card">
+
+                      <div className="ai-insight-icon">
+                        ✦
+                      </div>
+
+                      <div className="ai-insight-content">
+
+                        <div className="ai-insight-label">
+                          AI MARKET INSIGHT
+                        </div>
+
+                        <h3>
+                          {aiHeadline}
+                        </h3>
+
+                        <p>
+                          {aiDescription}
+                        </p>
+
+                      </div>
+
+                      <div className="technical-score">
+
+                        <span>
+                          TECHNICAL SCORE
                         </span>
 
-                        <h2>
-                          Market Signals
-                        </h2>
-                      </div>
-
-                      <span className="indicator-count">
-                        6 indicators
-                      </span>
-
-                    </div>
-
-                    <div className="indicator-grid">
-
-                      <div className="indicator-card">
-                        <span>RSI 14</span>
-
                         <strong>
-                          {latestAnalysis.rsi_14.toFixed(
-                            2,
-                          )}
+                          {score}
+                          <small>
+                            /100
+                          </small>
                         </strong>
 
-                        <small
-                          className={
-                            latestAnalysis.rsi_14 >
+                        <div className="score-track">
+
+                          <div
+                            className="score-fill"
+                            style={{
+                              width: `${score}%`,
+                            }}
+                          />
+
+                        </div>
+
+                      </div>
+
+                    </section>
+
+                    <section className="indicators-section">
+
+                      <div className="section-heading-row">
+
+                        <div>
+
+                          <span className="section-label">
+                            TECHNICAL INDICATORS
+                          </span>
+
+                          <h2>
+                            Market Signals
+                          </h2>
+
+                        </div>
+
+                        <span className="indicator-count">
+                          6 indicators
+                        </span>
+
+                      </div>
+
+                      <div className="indicator-grid">
+
+                        <div className="indicator-card">
+
+                          <span>
+                            RSI 14
+                          </span>
+
+                          <strong>
+                            {latestAnalysis.rsi_14.toFixed(
+                              2,
+                            )}
+                          </strong>
+
+                          <small
+                            className={
+                              latestAnalysis.rsi_14 >
+                              50
+                                ? "positive-text"
+                                : "neutral-text"
+                            }
+                          >
+                            {latestAnalysis.rsi_14 >
                             50
-                              ? "positive-text"
-                              : "neutral-text"
-                          }
-                        >
-                          {latestAnalysis.rsi_14 >
-                          50
-                            ? "Positive momentum"
-                            : "Neutral momentum"}
-                        </small>
-                      </div>
+                              ? "Positive momentum"
+                              : "Neutral momentum"}
+                          </small>
 
-                      <div className="indicator-card">
-                        <span>MACD</span>
+                        </div>
 
-                        <strong>
-                          {latestAnalysis.macd.toFixed(
-                            2,
-                          )}
-                        </strong>
+                        <div className="indicator-card">
 
-                        <small
-                          className={
-                            latestAnalysis.macd >
+                          <span>
+                            MACD
+                          </span>
+
+                          <strong>
+                            {latestAnalysis.macd.toFixed(
+                              2,
+                            )}
+                          </strong>
+
+                          <small
+                            className={
+                              latestAnalysis.macd >
+                              0
+                                ? "positive-text"
+                                : "negative-text"
+                            }
+                          >
+                            {latestAnalysis.macd >
                             0
-                              ? "positive-text"
-                              : "negative-text"
-                          }
-                        >
-                          {latestAnalysis.macd >
-                          0
-                            ? "Bullish"
-                            : "Bearish"}
-                        </small>
+                              ? "Bullish"
+                              : "Bearish"}
+                          </small>
+
+                        </div>
+
+                        <div className="indicator-card">
+
+                          <span>
+                            SMA 20
+                          </span>
+
+                          <strong>
+                            ₹
+                            {latestAnalysis.sma_20.toFixed(
+                              2,
+                            )}
+                          </strong>
+
+                          <small>
+                            20 day average
+                          </small>
+
+                        </div>
+
+                        <div className="indicator-card">
+
+                          <span>
+                            SMA 50
+                          </span>
+
+                          <strong>
+                            ₹
+                            {latestAnalysis.sma_50.toFixed(
+                              2,
+                            )}
+                          </strong>
+
+                          <small>
+                            50 day average
+                          </small>
+
+                        </div>
+
+                        <div className="indicator-card">
+
+                          <span>
+                            EMA 20
+                          </span>
+
+                          <strong>
+                            ₹
+                            {latestAnalysis.ema_20.toFixed(
+                              2,
+                            )}
+                          </strong>
+
+                          <small>
+                            Exponential average
+                          </small>
+
+                        </div>
+
+                        <div className="indicator-card">
+
+                          <span>
+                            Volatility
+                          </span>
+
+                          <strong>
+                            {latestAnalysis.volatility_20.toFixed(
+                              2,
+                            )}
+                            %
+                          </strong>
+
+                          <small>
+                            20 day volatility
+                          </small>
+
+                        </div>
+
                       </div>
 
-                      <div className="indicator-card">
-                        <span>SMA 20</span>
+                    </section>
 
-                        <strong>
-                          ₹
-                          {latestAnalysis.sma_20.toFixed(
-                            2,
-                          )}
-                        </strong>
+                    <section className="legacy-analysis">
 
-                        <small>
-                          20 day average
-                        </small>
-                      </div>
+                      <TechnicalAnalysis
+                        analysis={
+                          latestAnalysis
+                        }
+                      />
 
-                      <div className="indicator-card">
-                        <span>SMA 50</span>
+                    </section>
+                  </>
+                )}
 
-                        <strong>
-                          ₹
-                          {latestAnalysis.sma_50.toFixed(
-                            2,
-                          )}
-                        </strong>
-
-                        <small>
-                          50 day average
-                        </small>
-                      </div>
-
-                      <div className="indicator-card">
-                        <span>EMA 20</span>
-
-                        <strong>
-                          ₹
-                          {latestAnalysis.ema_20.toFixed(
-                            2,
-                          )}
-                        </strong>
-
-                        <small>
-                          Exponential average
-                        </small>
-                      </div>
-
-                      <div className="indicator-card">
-                        <span>Volatility</span>
-
-                        <strong>
-                          {latestAnalysis.volatility_20.toFixed(
-                            2,
-                          )}
-                          %
-                        </strong>
-
-                        <small>
-                          20 day volatility
-                        </small>
-                      </div>
-
-                    </div>
-
-                  </section>
-
-                  <section className="legacy-analysis">
-
-                    <TechnicalAnalysis
-                      analysis={
-                        latestAnalysis
-                      }
-                    />
-
-                  </section>
-
-                </>
-              )}
-
-            </>
-          )}
+              </>
+            )}
 
           {!stockData &&
             !loading &&
