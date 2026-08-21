@@ -4852,3 +4852,29 @@ a {
     align-items: flex-start;
   }
 }
+
+/* ============================= */
+/* MARKET MOVER BUTTONS */
+/* ============================= */
+
+.mover-row-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.mover-row-button:hover {
+  background: #f8fafc;
+  transform: translateX(3px);
+}
+
+.mover-row-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}

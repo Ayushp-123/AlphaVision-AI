@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 type MarketIndex = {
   name: string;
@@ -34,15 +35,22 @@ function formatNumber(value: number | null) {
 }
 
 function MarketsPage() {
-  const [indices, setIndices] = useState<MarketIndex[]>([]);
+  const [indices, setIndices] =
+    useState<MarketIndex[]>([]);
 
-  const [gainers, setGainers] = useState<MarketMover[]>([]);
+  const [gainers, setGainers] =
+    useState<MarketMover[]>([]);
 
-  const [losers, setLosers] = useState<MarketMover[]>([]);
+  const [losers, setLosers] =
+    useState<MarketMover[]>([]);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] =
+    useState(true);
 
-  const [error, setError] = useState("");
+  const [error, setError] =
+    useState("");
+
+  const navigate = useNavigate();
 
   useEffect(() => {
     async function fetchMarketData() {
@@ -50,47 +58,59 @@ function MarketsPage() {
         setLoading(true);
         setError("");
 
-        // Fetch market overview
+        // =============================
+        // FETCH MARKET OVERVIEW
+        // =============================
+
         const overviewResponse = await fetch(
-          `${BACKEND_URL}/api/v1/stocks/market-overview`,
+          `${BACKEND_URL}/api/v1/stocks/market-overview`
         );
 
         if (!overviewResponse.ok) {
           throw new Error(
-            `Market overview returned ${overviewResponse.status}`,
+            `Market overview returned ${overviewResponse.status}`
           );
         }
 
         const overviewData =
           await overviewResponse.json();
 
-        setIndices(overviewData.indices || []);
+        setIndices(
+          overviewData.indices || []
+        );
 
-        // Fetch market movers
+        // =============================
+        // FETCH MARKET MOVERS
+        // =============================
+
         const moversResponse = await fetch(
-          `${BACKEND_URL}/api/v1/stocks/market-movers?limit=5`,
+          `${BACKEND_URL}/api/v1/stocks/market-movers?limit=5`
         );
 
         if (!moversResponse.ok) {
           throw new Error(
-            `Market movers returned ${moversResponse.status}`,
+            `Market movers returned ${moversResponse.status}`
           );
         }
 
         const moversData =
           await moversResponse.json();
 
-        setGainers(moversData.gainers || []);
+        setGainers(
+          moversData.gainers || []
+        );
 
-        setLosers(moversData.losers || []);
+        setLosers(
+          moversData.losers || []
+        );
       } catch (err) {
         console.error(
           "Failed to fetch market data:",
-          err,
+          err
         );
 
         setError(
-          "Unable to load live market data. Make sure the backend is running.",
+          "Unable to load live market data. Make sure the backend is running."
         );
       } finally {
         setLoading(false);
@@ -99,6 +119,16 @@ function MarketsPage() {
 
     fetchMarketData();
   }, []);
+
+  // =============================
+  // OPEN STOCK
+  // =============================
+
+  function openStock(symbol: string) {
+    navigate(
+      `/app?symbol=${encodeURIComponent(symbol)}`
+    );
+  }
 
   return (
     <main className="app-page">
@@ -127,12 +157,10 @@ function MarketsPage() {
 
         <div className="market-page-status">
           <span className="market-dot" />
-
           NSE / BSE
         </div>
 
       </div>
-
 
       {/* ============================= */}
       {/* ERROR */}
@@ -151,7 +179,6 @@ function MarketsPage() {
 
         </div>
       )}
-
 
       {/* ============================= */}
       {/* MARKET INDICES */}
@@ -214,7 +241,6 @@ function MarketsPage() {
 
                 </div>
 
-
                 <div className="market-index-price">
 
                   <strong>
@@ -237,7 +263,6 @@ function MarketsPage() {
 
                 </div>
 
-
                 <div className="market-mini-row">
 
                   <div>
@@ -251,7 +276,6 @@ function MarketsPage() {
                     </strong>
 
                   </div>
-
 
                   <div>
 
@@ -275,9 +299,7 @@ function MarketsPage() {
                               ? "+"
                               : "-"
                           }₹${formatNumber(
-                            Math.abs(
-                              index.change,
-                            ),
+                            Math.abs(index.change)
                           )}`}
                     </strong>
 
@@ -285,13 +307,9 @@ function MarketsPage() {
 
                 </div>
 
-
                 <div className="market-data-status">
-
                   <span className="market-dot" />
-
                   Market data available
-
                 </div>
 
               </article>
@@ -301,13 +319,11 @@ function MarketsPage() {
 
       </section>
 
-
       {/* ============================= */}
       {/* MARKET MOVERS */}
       {/* ============================= */}
 
       <section className="market-content-grid">
-
 
         {/* ============================= */}
         {/* TOP GAINERS */}
@@ -334,7 +350,6 @@ function MarketsPage() {
             </span>
 
           </div>
-
 
           <div className="market-movers-list">
 
@@ -367,9 +382,13 @@ function MarketsPage() {
 
               gainers.map((stock) => (
 
-                <div
+                <button
                   key={stock.symbol}
-                  className="mover-row"
+                  type="button"
+                  className="mover-row mover-row-button"
+                  onClick={() =>
+                    openStock(stock.symbol)
+                  }
                 >
 
                   <div className="mover-company">
@@ -394,7 +413,6 @@ function MarketsPage() {
 
                   </div>
 
-
                   <div className="mover-price">
 
                     <strong>
@@ -402,13 +420,13 @@ function MarketsPage() {
                     </strong>
 
                     <span className="positive-text">
-                      +₹{formatNumber(
-                        Math.abs(stock.change),
+                      +₹
+                      {formatNumber(
+                        Math.abs(stock.change)
                       )}
                     </span>
 
                   </div>
-
 
                   <div className="mover-percent positive-text">
 
@@ -418,7 +436,7 @@ function MarketsPage() {
 
                   </div>
 
-                </div>
+                </button>
 
               ))
             )}
@@ -426,7 +444,6 @@ function MarketsPage() {
           </div>
 
         </div>
-
 
         {/* ============================= */}
         {/* TOP LOSERS */}
@@ -453,7 +470,6 @@ function MarketsPage() {
             </span>
 
           </div>
-
 
           <div className="market-movers-list">
 
@@ -486,9 +502,13 @@ function MarketsPage() {
 
               losers.map((stock) => (
 
-                <div
+                <button
                   key={stock.symbol}
-                  className="mover-row"
+                  type="button"
+                  className="mover-row mover-row-button"
+                  onClick={() =>
+                    openStock(stock.symbol)
+                  }
                 >
 
                   <div className="mover-company">
@@ -513,7 +533,6 @@ function MarketsPage() {
 
                   </div>
 
-
                   <div className="mover-price">
 
                     <strong>
@@ -521,27 +540,25 @@ function MarketsPage() {
                     </strong>
 
                     <span className="negative-text">
-                      -₹{formatNumber(
-                        Math.abs(stock.change),
+                      -₹
+                      {formatNumber(
+                        Math.abs(stock.change)
                       )}
                     </span>
 
                   </div>
 
-
                   <div className="mover-percent negative-text">
 
-                    {stock.changePercent > 0
-                      ? "-"
-                      : ""}
+                    -
                     {Math.abs(
-                      stock.changePercent,
+                      stock.changePercent
                     ).toFixed(2)}
                     %
 
                   </div>
 
-                </div>
+                </button>
 
               ))
             )}
@@ -551,7 +568,6 @@ function MarketsPage() {
         </div>
 
       </section>
-
 
       {/* ============================= */}
       {/* SECTORS */}
@@ -578,7 +594,6 @@ function MarketsPage() {
           </span>
 
         </div>
-
 
         <div className="sector-grid">
 
