@@ -113,21 +113,19 @@ function StockDashboard() {
       setError("");
 
       try {
-        const [history, technicalAnalysis] = await Promise.all([
+        const [historyResponse, analysisResponse] = await Promise.all([
           getStockHistory(normalized, period, "1d"),
           getStockAnalysis(normalized, "1y", "1d"),
         ]);
 
+        setStockData(historyResponse);
+        setAnalysis(analysisResponse);
         setActiveSymbol(normalized);
         setInputSymbol(normalized);
-        setStockData(history);
-        setAnalysis(technicalAnalysis);
-      } catch (err: unknown) {
-        console.error("Market data fetch error:", err);
-        setStockData(null);
-        setAnalysis(null);
+      } catch (err) {
+        console.error("Stock analysis fetch error:", err);
         setError(
-          `Unable to load market data for ${normalized}. Please verify the ticker symbol (e.g. RELIANCE, TCS, INFY) and ensure the backend is running.`,
+          `Unable to load market data for ${normalized}. Please verify the ticker symbol and ensure the backend is running.`,
         );
       } finally {
         setLoading(false);
@@ -206,63 +204,59 @@ function StockDashboard() {
 
   return (
     <main className="app-page">
-      {/* 1. Integrated Search with Autocomplete & Popular Quick Chips */}
-      <section className="stock-search-card">
-        <div className="stock-search-wrapper">
-          <div className="stock-search-input-group">
-            <div className="stock-search-field">
-              <span className="stock-search-icon">⌕</span>
-              <input
-                type="text"
-                value={inputSymbol}
-                onChange={(e) => {
-                  setInputSymbol(e.target.value);
-                  setShowDropdown(true);
-                }}
-                onFocus={() => setShowDropdown(true)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    handleSearchSubmit();
-                  }
-                }}
-                placeholder="Search Indian stock ticker or company (e.g. RELIANCE, TCS, INFY, HDFCBANK)..."
-                disabled={loading}
-              />
-            </div>
+      {/* 1. Search Bar & Popular Tickers */}
+      <section className="stock-search-panel">
+        <div className="stock-search-row">
+          <div className="search-field-wrap">
+            <input
+              type="text"
+              value={inputSymbol}
+              onChange={(e) => {
+                setInputSymbol(e.target.value);
+                setShowDropdown(true);
+              }}
+              onFocus={() => setShowDropdown(true)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  handleSearchSubmit();
+                }
+              }}
+              placeholder="Search Indian stock (e.g. RELIANCE, TCS, INFY, HDFCBANK)..."
+              disabled={loading}
+            />
 
-            <button
-              type="button"
-              className="stock-search-btn"
-              onClick={handleSearchSubmit}
-              disabled={loading || !inputSymbol.trim()}
-            >
-              {loading ? "Analyzing..." : "Analyze Stock"}
-            </button>
+            {showDropdown && searchResults.length > 0 && (
+              <div className="dashboard-autocomplete-dropdown">
+                {searchResults.map((item) => (
+                  <button
+                    key={item.symbol}
+                    type="button"
+                    className="autocomplete-item"
+                    onClick={() => handleSelectStockItem(item.symbol)}
+                  >
+                    <div className="autocomplete-info">
+                      <strong>{item.name}</strong>
+                      <span className="autocomplete-sym">{item.symbol}</span>
+                    </div>
+                    <span className="autocomplete-sector">{item.sector}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Autocomplete Dropdown */}
-          {showDropdown && searchResults.length > 0 && (
-            <div className="dashboard-autocomplete-dropdown">
-              {searchResults.map((item) => (
-                <button
-                  key={item.symbol}
-                  type="button"
-                  className="autocomplete-item"
-                  onClick={() => handleSelectStockItem(item.symbol)}
-                >
-                  <div className="autocomplete-info">
-                    <strong>{item.name}</strong>
-                    <span className="autocomplete-sym">{item.symbol}</span>
-                  </div>
-                  <span className="autocomplete-sector">{item.sector}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          <button
+            type="button"
+            className="primary-button-sm"
+            onClick={handleSearchSubmit}
+            disabled={loading || !inputSymbol.trim()}
+          >
+            {loading ? "Loading..." : "Analyze Stock"}
+          </button>
         </div>
 
         <div className="stock-quick-chips">
-          <span className="stock-quick-label">Popular:</span>
+          <span className="chips-label">Popular:</span>
           {POPULAR_STOCKS.map((stock) => (
             <button
               key={stock.symbol}
@@ -279,37 +273,26 @@ function StockDashboard() {
 
       {/* 2. Error State */}
       {error && (
-        <section className="error-card" style={{ marginBottom: "24px" }}>
+        <div className="error-card" style={{ marginBottom: "20px" }}>
           <strong>Market Data Unavailable</strong>
           <p>{error}</p>
-          <div style={{ marginTop: "12px", display: "flex", gap: "8px" }}>
+          <div style={{ marginTop: "10px", display: "flex", gap: "8px" }}>
             <button
               type="button"
-              className="stock-chip"
+              className="secondary-button-sm"
               onClick={() => fetchStockData(activeSymbol, selectedPeriod)}
             >
               Retry
             </button>
-            <button
-              type="button"
-              className="stock-chip active"
-              onClick={() => handleSelectStockItem("RELIANCE.NS")}
-            >
-              Load Reliance Industries
-            </button>
           </div>
-        </section>
+        </div>
       )}
 
       {/* 3. Loading State */}
       {loading && (
-        <section className="loading-card" style={{ marginBottom: "24px" }}>
-          <div className="loader" />
-          <div>
-            <strong>Analyzing {activeSymbol}</strong>
-            <p>Fetching historical market data and calculating technical indicators...</p>
-          </div>
-        </section>
+        <div className="loading-card" style={{ marginBottom: "20px" }}>
+          <p>Fetching market data and calculating technical indicators for {activeSymbol}...</p>
+        </div>
       )}
 
       {/* 4. Loaded Stock Dashboard Content */}
@@ -323,50 +306,30 @@ function StockDashboard() {
             onToggleWatchlist={handleToggleWatchlist}
           />
 
-          {/* Timeframe Selector & Chart */}
-          <div className="dashboard-timeframe" style={{ marginTop: "24px" }}>
-            <div>
-              <span className="section-label">PRICE PERFORMANCE</span>
-              <h2>Historical Price Action</h2>
-            </div>
-
-            <div className="timeframe-buttons">
-              {TIMEFRAMES.map((timeframe) => (
-                <button
-                  key={timeframe.period}
-                  className={
-                    selectedPeriod === timeframe.period
-                      ? "timeframe active"
-                      : "timeframe"
-                  }
-                  onClick={() => handleTimeframeChange(timeframe.period)}
-                  disabled={loading}
-                >
-                  {timeframe.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
+          {/* Historical Chart Card */}
           <section className="main-chart-card">
             <div className="chart-card-header">
-              <div>
-                <span className="chart-period">
-                  {selectedPeriod.toUpperCase()} TIMEFRAME
-                </span>
-                <span className="chart-live">● LIVE MARKET DATA</span>
+              <div className="timeframe-buttons">
+                {TIMEFRAMES.map((timeframe) => (
+                  <button
+                    key={timeframe.period}
+                    className={`timeframe ${selectedPeriod === timeframe.period ? "active" : ""}`}
+                    onClick={() => handleTimeframeChange(timeframe.period)}
+                    disabled={loading}
+                  >
+                    {timeframe.label}
+                  </button>
+                ))}
               </div>
-              <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                <button
-                  type="button"
-                  className="jump-ai-btn"
-                  onClick={jumpToAIInsights}
-                  title="Generate multi-factor AI research report for this stock"
-                >
-                  ✦ Deep Dive with AI Insights →
-                </button>
-                <span className="chart-currency">INR (₹)</span>
-              </div>
+
+              <button
+                type="button"
+                className="ai-jump-action"
+                onClick={jumpToAIInsights}
+                title="Deep dive with AI"
+              >
+                ✦ Analyze with AI →
+              </button>
             </div>
 
             <StockChart data={stockData.data} />
@@ -375,61 +338,38 @@ function StockDashboard() {
           {/* Technical Signal Score & Insight */}
           {scoreResult && latestAnalysis && (
             <>
-              <section className="ai-insight-card" style={{ marginTop: "28px" }}>
-                <div className="ai-insight-icon">✦</div>
-
-                <div className="ai-insight-content">
-                  <div className="ai-insight-label">
-                    EVIDENCE-BASED TECHNICAL SYNTHESIS
+              <section className="technical-score-summary-card">
+                <div className="score-main-col">
+                  <div className="score-badge-row">
+                    <span className="score-number">{scoreResult.score}/100</span>
+                    <span className="score-status-text">{scoreResult.headline}</span>
                   </div>
-                  <h3>{scoreResult.headline}</h3>
-                  <p>{scoreResult.summary}</p>
-
-                  <div className="score-breakdown-row">
-                    <div className="score-chip-item">
-                      <span>RSI Signal:</span>
-                      <strong>{scoreResult.components.rsiScore}/35</strong>
-                    </div>
-                    <div className="score-chip-item">
-                      <span>MACD Signal:</span>
-                      <strong>{scoreResult.components.macdScore}/35</strong>
-                    </div>
-                    <div className="score-chip-item">
-                      <span>Trend Alignment:</span>
-                      <strong>{scoreResult.components.trendScore}/30</strong>
-                    </div>
-                  </div>
+                  <p className="score-desc-text">{scoreResult.summary}</p>
                 </div>
 
-                <div className="technical-score">
-                  <span>TECHNICAL SIGNAL SCORE</span>
-                  <strong>
-                    {scoreResult.score}
-                    <small>/100</small>
-                  </strong>
-
-                  <div className="score-track">
-                    <div
-                      className="score-fill"
-                      style={{ width: `${scoreResult.score}%` }}
-                    />
+                <div className="score-factors-col">
+                  <div className="score-factor-cell">
+                    <span>RSI Momentum</span>
+                    <strong>{scoreResult.components.rsiScore}/35</strong>
                   </div>
-                  <span style={{ fontSize: "10px", color: "#64748b", marginTop: "4px" }}>
-                    {scoreResult.label}
-                  </span>
+                  <div className="score-factor-cell">
+                    <span>MACD Trend</span>
+                    <strong>{scoreResult.components.macdScore}/35</strong>
+                  </div>
+                  <div className="score-factor-cell">
+                    <span>MA Alignment</span>
+                    <strong>{scoreResult.components.trendScore}/30</strong>
+                  </div>
                 </div>
               </section>
 
-              {/* Indicator Breakdown (Show -> Explain -> Why it matters) */}
+              {/* Grouped Indicators (Momentum, Trend, Risk & Return) */}
               <TechnicalAnalysis analysis={latestAnalysis} />
 
-              {/* Educational Disclaimer */}
-              <section className="technical-disclaimer-card">
-                <strong>Educational & Research Information: </strong>
-                Technical indicators reflect historical mathematical transformations of price and volume data.
-                AlphaVision AI provides analytical context and explanations to assist personal research and does
-                not provide financial advisory services or guaranteed investment predictions.
-              </section>
+              {/* Disclaimer */}
+              <div className="simple-disclaimer">
+                Technical indicators are mathematical transformations of historical prices and do not constitute financial advice.
+              </div>
             </>
           )}
         </>

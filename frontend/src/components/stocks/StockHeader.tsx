@@ -7,24 +7,6 @@ type StockHeaderProps = {
   onToggleWatchlist?: () => void;
 };
 
-const KNOWN_STOCK_NAMES: Record<string, string> = {
-  "RELIANCE.NS": "Reliance Industries Ltd.",
-  "TCS.NS": "Tata Consultancy Services Ltd.",
-  "INFY.NS": "Infosys Ltd.",
-  "HDFCBANK.NS": "HDFC Bank Ltd.",
-  "ICICIBANK.NS": "ICICI Bank Ltd.",
-  "SBIN.NS": "State Bank of India",
-  "BHARTIARTL.NS": "Bharti Airtel Ltd.",
-  "ITC.NS": "ITC Ltd.",
-  "HINDUNILVR.NS": "Hindustan Unilever Ltd.",
-  "LT.NS": "Larsen & Toubro Ltd.",
-  "AXISBANK.NS": "Axis Bank Ltd.",
-  "KOTAKBANK.NS": "Kotak Mahindra Bank Ltd.",
-  "MARUTI.NS": "Maruti Suzuki India Ltd.",
-  "SUNPHARMA.NS": "Sun Pharmaceutical Industries Ltd.",
-  "TATAMOTORS.NS": "Tata Motors Ltd.",
-};
-
 function formatNumber(value: number | undefined) {
   if (value === undefined || Number.isNaN(value)) {
     return "—";
@@ -69,92 +51,56 @@ function StockHeader({
     previousClose !== 0 ? (change / previousClose) * 100 : 0;
 
   const positive = change >= 0;
-  const normalizedKey = symbol.toUpperCase();
-  const companyName =
-    KNOWN_STOCK_NAMES[normalizedKey] ||
-    symbol.replace(".NS", "").replace(".BO", "");
+  const cleanSymbol = symbol.replace(".NS", "").replace(".BO", "");
 
   return (
-    <section className="stock-header">
-      <div className="stock-title-row">
-        <div className="stock-title">
-          <div className="stock-symbol-box">
-            {companyName.charAt(0).toUpperCase()}
-          </div>
-
-          <div>
-            <div className="stock-company-name">{companyName}</div>
-
-            <div className="stock-meta">
-              {symbol}
-              <span>•</span>
-              NSE Equity
-            </div>
-          </div>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          {onToggleWatchlist && (
-            <button
-              type="button"
-              className={`watchlist-toggle-btn ${isSaved ? "saved" : ""}`}
-              onClick={onToggleWatchlist}
-              title={isSaved ? "Remove from watchlist" : "Add to watchlist"}
-            >
-              <span>{isSaved ? "★" : "☆"}</span>
-              <span>{isSaved ? "Saved" : "Watchlist"}</span>
-            </button>
-          )}
-
-          <div className="market-open">
-            <span className="market-dot" />
-            Live Market Data
-          </div>
-        </div>
-      </div>
-
-      <div className="stock-price-row">
+    <section className="stock-header-card">
+      <div className="stock-header-main">
         <div>
-          <div className="stock-price">₹{formatNumber(close)}</div>
-
-          <div
-            className={
-              positive ? "stock-change positive" : "stock-change negative"
-            }
-          >
-            {positive ? "+" : ""}
-            ₹{formatNumber(change)}
-            <span>
-              ({positive ? "+" : ""}
-              {changePercent.toFixed(2)}%)
-            </span>
+          <div className="stock-title-wrap">
+            <h1>{cleanSymbol}</h1>
+            <span className="stock-exchange-pill">NSE</span>
+            {onToggleWatchlist && (
+              <button
+                type="button"
+                className={`watchlist-pill-btn ${isSaved ? "saved" : ""}`}
+                onClick={onToggleWatchlist}
+                title={isSaved ? "Remove from watchlist" : "Save to watchlist"}
+              >
+                {isSaved ? "★ Saved" : "+ Watchlist"}
+              </button>
+            )}
           </div>
+          <span className="stock-subtitle">National Stock Exchange of India</span>
         </div>
 
-        <div className="stock-date">
-          {latest?.Date ? `Date: ${latest.Date}` : "Latest Market Session"}
+        <div className="stock-price-box">
+          <div className="stock-main-price">₹{formatNumber(close)}</div>
+          <div className={`stock-change-pill ${positive ? "positive" : "negative"}`}>
+            {positive ? "+" : ""}
+            {formatNumber(change)} ({positive ? "+" : ""}
+            {changePercent.toFixed(2)}%)
+          </div>
         </div>
       </div>
 
-      <div className="stock-metrics">
-        <div className="stock-metric">
-          <span>OPEN</span>
-          <strong>₹{formatNumber(Number(latest?.Open))}</strong>
+      {/* Metric stats row */}
+      <div className="stock-metrics-bar">
+        <div className="metric-cell">
+          <span className="metric-label">Open</span>
+          <strong className="metric-val">₹{formatNumber(Number(latest?.Open))}</strong>
         </div>
-
-        <div className="stock-metric">
-          <span>DAY HIGH</span>
-          <strong>₹{formatNumber(Number(latest?.High))}</strong>
+        <div className="metric-cell">
+          <span className="metric-label">Day High</span>
+          <strong className="metric-val">₹{formatNumber(Number(latest?.High))}</strong>
         </div>
-
-        <div className="stock-metric">
-          <span>DAY LOW</span>
-          <strong>₹{formatNumber(Number(latest?.Low))}</strong>
+        <div className="metric-cell">
+          <span className="metric-label">Day Low</span>
+          <strong className="metric-val">₹{formatNumber(Number(latest?.Low))}</strong>
         </div>
-
-        <div className="stock-metric">
-          <span>VOLUME</span>
-          <strong>{formatVolume(Number(latest?.Volume))}</strong>
+        <div className="metric-cell">
+          <span className="metric-label">Volume</span>
+          <strong className="metric-val">{formatVolume(Number(latest?.Volume))}</strong>
         </div>
       </div>
     </section>

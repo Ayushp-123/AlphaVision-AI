@@ -11,6 +11,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
+  sendPasswordResetEmail,
   type User,
 } from "firebase/auth";
 
@@ -31,6 +32,7 @@ interface AuthContextType {
   ) => Promise<void>;
 
   logout: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
 }
 
 const AuthContext =
@@ -90,6 +92,10 @@ export function AuthProvider({
     await signOut(auth);
   }
 
+  async function resetPassword(email: string) {
+    await sendPasswordResetEmail(auth, email);
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -98,6 +104,7 @@ export function AuthProvider({
         login,
         signup,
         logout,
+        resetPassword,
       }}
     >
       {children}

@@ -71,7 +71,7 @@ function MarketsPage() {
   }, []);
 
   function openStock(symbol: string) {
-    navigate(`/app?symbol=${encodeURIComponent(symbol)}`);
+    navigate(`/app/stocks?symbol=${encodeURIComponent(symbol)}`);
   }
 
   return (
@@ -79,16 +79,10 @@ function MarketsPage() {
       {/* Page Header */}
       <div className="page-header">
         <div>
-          <span className="section-label">INDIAN MARKETS</span>
-          <h1>Market Overview</h1>
+          <h1>Markets Overview</h1>
           <p>
-            Track major Indian market indices, real-time sectoral trends, and top gainers/losers before analyzing individual stocks.
+            Major Indian benchmark indices, daily movers, and sectoral performance.
           </p>
-        </div>
-
-        <div className="market-page-status">
-          <span className="market-dot" />
-          NSE / BSE LIVE
         </div>
       </div>
 
@@ -100,20 +94,10 @@ function MarketsPage() {
         </div>
       )}
 
-      {/* Market Indices (NIFTY 50, SENSEX, BANK NIFTY) */}
+      {/* 1. Market Indices (NIFTY 50, SENSEX, BANK NIFTY) */}
       <section className="market-index-grid">
         {loading ? (
-          <>
-            <article className="market-index-card">
-              <strong>Loading NIFTY 50...</strong>
-            </article>
-            <article className="market-index-card">
-              <strong>Loading SENSEX...</strong>
-            </article>
-            <article className="market-index-card">
-              <strong>Loading BANK NIFTY...</strong>
-            </article>
-          </>
+          <div className="market-loading" style={{ gridColumn: "1 / -1" }}>Loading market indices...</div>
         ) : (
           indices.map((index) => {
             const positive = (index.changePercent ?? 0) >= 0;
@@ -121,54 +105,19 @@ function MarketsPage() {
             return (
               <article key={index.symbol} className="market-index-card">
                 <div className="market-index-top">
-                  <div>
-                    <span>{index.exchange} INDEX</span>
-                    <h2>{index.name}</h2>
-                  </div>
-
-                  <div className="index-symbol">{index.symbol}</div>
+                  <h2>{index.name}</h2>
+                  <span className="index-symbol">{index.exchange}</span>
                 </div>
 
                 <div className="market-index-price">
-                  <strong>{formatNumber(index.price)}</strong>
-
+                  <strong>₹{formatNumber(index.price)}</strong>
                   {index.changePercent !== null && (
                     <span className={positive ? "positive-text" : "negative-text"}>
                       {positive ? "+" : ""}
-                      {index.changePercent.toFixed(2)}%
+                      {index.change !== null ? `₹${formatNumber(index.change)} ` : ""}
+                      ({positive ? "+" : ""}{index.changePercent.toFixed(2)}%)
                     </span>
                   )}
-                </div>
-
-                <div className="market-mini-row">
-                  <div>
-                    <span>LAST</span>
-                    <strong>₹{formatNumber(index.price)}</strong>
-                  </div>
-
-                  <div>
-                    <span>CHANGE</span>
-                    <strong
-                      className={
-                        index.change === null
-                          ? ""
-                          : positive
-                            ? "positive-text"
-                            : "negative-text"
-                      }
-                    >
-                      {index.change === null
-                        ? "—"
-                        : `${index.change >= 0 ? "+" : "-"}₹${formatNumber(
-                            Math.abs(index.change),
-                          )}`}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="market-data-status">
-                  <span className="market-dot" />
-                  Market data available
                 </div>
               </article>
             );
@@ -176,28 +125,20 @@ function MarketsPage() {
         )}
       </section>
 
-      {/* Market Movers: Gainers & Losers */}
+      {/* 2. Market Movers: Gainers & Losers */}
       <section className="market-content-grid">
         {/* Top Gainers */}
         <div className="market-panel">
           <div className="panel-heading-row">
-            <div>
-              <span className="section-label">MARKET MOVERS</span>
-              <h2>Top Gainers</h2>
-            </div>
-
-            <span className="panel-note">Top 5</span>
+            <h2>Top Gainers</h2>
+            <span className="panel-note">NSE Large & Midcap</span>
           </div>
 
           <div className="market-movers-list">
             {loading ? (
               <div className="market-loading">Loading gainers...</div>
             ) : gainers.length === 0 ? (
-              <div className="market-empty-list">
-                <div className="market-empty-icon">↗</div>
-                <h3>No gainers available</h3>
-                <p>Market mover data is currently unavailable.</p>
-              </div>
+              <div className="market-empty-list">No gainers available.</div>
             ) : (
               gainers.map((stock) => (
                 <button
@@ -206,27 +147,14 @@ function MarketsPage() {
                   className="mover-row mover-row-button"
                   onClick={() => openStock(stock.symbol)}
                 >
-                  <div className="mover-company">
-                    <div className="mover-avatar">
-                      {stock.name.charAt(0).toUpperCase()}
-                    </div>
-
-                    <div>
-                      <strong>{stock.name}</strong>
-                      <span>{stock.symbol}</span>
-                    </div>
+                  <div>
+                    <strong>{stock.symbol.replace(".NS", "")}</strong>
+                    <span className="mover-subname">{stock.name}</span>
                   </div>
 
                   <div className="mover-price">
                     <strong>₹{formatNumber(stock.price)}</strong>
-
-                    <span className="positive-text">
-                      +₹{formatNumber(Math.abs(stock.change))}
-                    </span>
-                  </div>
-
-                  <div className="mover-percent positive-text">
-                    +{stock.changePercent.toFixed(2)}%
+                    <span className="positive-text">+{stock.changePercent.toFixed(2)}%</span>
                   </div>
                 </button>
               ))
@@ -237,23 +165,15 @@ function MarketsPage() {
         {/* Top Losers */}
         <div className="market-panel">
           <div className="panel-heading-row">
-            <div>
-              <span className="section-label">MARKET MOVERS</span>
-              <h2>Top Losers</h2>
-            </div>
-
-            <span className="panel-note">Top 5</span>
+            <h2>Top Losers</h2>
+            <span className="panel-note">NSE Large & Midcap</span>
           </div>
 
           <div className="market-movers-list">
             {loading ? (
               <div className="market-loading">Loading losers...</div>
             ) : losers.length === 0 ? (
-              <div className="market-empty-list">
-                <div className="market-empty-icon">↘</div>
-                <h3>No losers available</h3>
-                <p>Market mover data is currently unavailable.</p>
-              </div>
+              <div className="market-empty-list">No losers available.</div>
             ) : (
               losers.map((stock) => (
                 <button
@@ -262,27 +182,14 @@ function MarketsPage() {
                   className="mover-row mover-row-button"
                   onClick={() => openStock(stock.symbol)}
                 >
-                  <div className="mover-company">
-                    <div className="mover-avatar">
-                      {stock.name.charAt(0).toUpperCase()}
-                    </div>
-
-                    <div>
-                      <strong>{stock.name}</strong>
-                      <span>{stock.symbol}</span>
-                    </div>
+                  <div>
+                    <strong>{stock.symbol.replace(".NS", "")}</strong>
+                    <span className="mover-subname">{stock.name}</span>
                   </div>
 
                   <div className="mover-price">
                     <strong>₹{formatNumber(stock.price)}</strong>
-
-                    <span className="negative-text">
-                      -₹{formatNumber(Math.abs(stock.change))}
-                    </span>
-                  </div>
-
-                  <div className="mover-percent negative-text">
-                    -{Math.abs(stock.changePercent).toFixed(2)}%
+                    <span className="negative-text">{stock.changePercent.toFixed(2)}%</span>
                   </div>
                 </button>
               ))
@@ -291,59 +198,53 @@ function MarketsPage() {
         </div>
       </section>
 
-      {/* Live Sector Intelligence Section */}
-      <section className="market-panel market-sectors">
+      {/* 3. Sector Intelligence */}
+      <section className="market-panel" style={{ marginTop: "24px" }}>
         <div className="panel-heading-row">
           <div>
-            <span className="section-label">SECTOR INTELLIGENCE</span>
-            <h2>Indian Market Sectors</h2>
-            <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#64748b" }}>
-              Real-time performance across primary NSE Sectoral Indices.
+            <h2>Sector Performance</h2>
+            <p style={{ margin: "2px 0 0", fontSize: "13px", color: "#6b7280" }}>
+              Daily price performance across primary National Stock Exchange sectoral indices.
             </p>
           </div>
-
-          <span className="panel-note">Live Tracking ({sectors.length} Sectors)</span>
+          <span className="panel-note">{sectors.length} Sectors</span>
         </div>
 
-        <div className="sector-grid">
+        <div className="sectors-grid">
           {loading ? (
-            <div className="market-loading">Loading live sectoral indices...</div>
-          ) : sectors.length === 0 ? (
-            <div className="market-empty-list">
-              <p>Sector data currently syncing.</p>
-            </div>
+            <div className="market-loading" style={{ gridColumn: "1 / -1" }}>Loading sector indices...</div>
           ) : (
             sectors.map((sec) => {
-              const positive = (sec.changePercent ?? 0) >= 0;
+              const pos = (sec.changePercent ?? 0) >= 0;
               return (
                 <div key={sec.symbol} className="sector-card">
                   <div className="sector-card-top">
-                    <span>{sec.name}</span>
-                    {sec.changePercent !== null && (
-                      <span className={`sector-pill ${positive ? "positive" : "negative"}`}>
-                        {positive ? "+" : ""}
-                        {sec.changePercent.toFixed(2)}%
+                    <div>
+                      <strong>{sec.name}</strong>
+                      <span className="sector-sub">{sec.sector}</span>
+                    </div>
+
+                    <div className="sector-price-col">
+                      <span className="sector-val">
+                        ₹{sec.price ? sec.price.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—"}
                       </span>
-                    )}
+                      <span className={`sector-change ${pos ? "positive" : "negative"}`}>
+                        {pos ? "+" : ""}{sec.changePercent?.toFixed(2) ?? "0.00"}%
+                      </span>
+                    </div>
                   </div>
 
-                  <strong>
-                    {sec.price !== null ? `₹${formatNumber(sec.price)}` : "—"}
-                  </strong>
-
-                  <small>{sec.sector}</small>
-
                   {sec.topStocks && sec.topStocks.length > 0 && (
-                    <div className="sector-stocks-row">
-                      {sec.topStocks.slice(0, 3).map((stk) => (
+                    <div className="sector-constituents">
+                      {sec.topStocks.map((ticker) => (
                         <button
-                          key={stk}
+                          key={ticker}
                           type="button"
-                          className="sector-mini-stock"
-                          onClick={() => openStock(stk)}
-                          title={`Analyze ${stk}`}
+                          className="sector-chip"
+                          onClick={() => openStock(ticker)}
+                          title={`Analyze ${ticker}`}
                         >
-                          {stk.replace(".NS", "")}
+                          {ticker.replace(".NS", "")}
                         </button>
                       ))}
                     </div>

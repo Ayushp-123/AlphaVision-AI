@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   queryAIResearch,
@@ -11,12 +11,12 @@ import type {
 } from "../types/ai";
 
 const POPULAR_RESEARCH_TICKERS = [
-  { symbol: "RELIANCE.NS", label: "Reliance" },
-  { symbol: "TCS.NS", label: "TCS" },
-  { symbol: "HDFCBANK.NS", label: "HDFC Bank" },
-  { symbol: "INFY.NS", label: "Infosys" },
-  { symbol: "TATAMOTORS.NS", label: "Tata Motors" },
-  { symbol: "SBIN.NS", label: "SBI" },
+  "RELIANCE.NS",
+  "TCS.NS",
+  "HDFCBANK.NS",
+  "INFY.NS",
+  "TATAMOTORS.NS",
+  "HAL.NS",
 ];
 
 function AIInsightsPage() {
@@ -82,7 +82,7 @@ function AIInsightsPage() {
           query: trimmed || `Deep Dive: ${ticker}`,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
-        ...prev.filter((item) => item.query !== (trimmed || `Deep Dive: ${ticker}`)).slice(0, 8),
+        ...prev.filter((item) => item.query !== (trimmed || `Deep Dive: ${ticker}`)).slice(0, 5),
       ]);
     } catch (err: unknown) {
       console.error("AI research error:", err);
@@ -94,7 +94,7 @@ function AIInsightsPage() {
     }
   }, []);
 
-  // Check URL query params on mount (e.g. /app/ai?ticker=RELIANCE.NS or ?q=...)
+  // Check URL query params on mount
   useEffect(() => {
     let isSubscribed = true;
     const urlTicker = searchParams.get("ticker");
@@ -139,7 +139,7 @@ function AIInsightsPage() {
 
   function handleSelectTickerChip(ticker: string) {
     setActiveTicker(ticker);
-    const queryStr = `Provide comprehensive AI technical & fundamental synthesis for ${ticker}`;
+    const queryStr = `Analyze ${ticker} technical momentum, key moving averages, and risk factors`;
     setQuestion(queryStr);
     setSearchParams({ ticker });
     void runAnalysis(queryStr, ticker);
@@ -147,346 +147,262 @@ function AIInsightsPage() {
 
   function openStockInDashboard(sym?: string | null) {
     if (!sym) return;
-    navigate(`/app?symbol=${encodeURIComponent(sym)}`);
+    navigate(`/app/stocks?symbol=${encodeURIComponent(sym)}`);
   }
-
-  const getSentimentClass = (sentiment?: string) => {
-    switch (sentiment) {
-      case "Bullish":
-        return "positive";
-      case "Cautiously Optimistic":
-        return "positive-mild";
-      case "Bearish":
-        return "negative";
-      default:
-        return "neutral";
-    }
-  };
 
   return (
     <main className="app-page">
-      {/* 1. Page Header */}
+      {/* Page Header */}
       <div className="page-header">
         <div>
-          <span className="section-label">ALPHAVISION REASONING ENGINE</span>
-          <h1>AI Market Intelligence</h1>
+          <h1>AI Research Intelligence</h1>
           <p>
-            Evidence-based synthesis for Indian equities. Ask questions about stock setups, technical momentum,
-            moving average dynamics, and market trends.
+            Multi-factor synthesis of price momentum, moving averages, and risk scenarios for Indian equities.
           </p>
-        </div>
-
-        <div className="ai-page-badge">
-          <span>✦</span>
-          MULTI-FACTOR REASONING
         </div>
       </div>
 
-      {/* 2. Research Input & Quick Pickers */}
-      <section className="ai-research-card">
-        <div className="ai-research-heading">
-          <div className="ai-research-icon">✦</div>
-          <div>
-            <span className="section-label">MARKET RESEARCH WORKSTATION</span>
-            <h2>What would you like to investigate?</h2>
-            <p>Type any Indian equity question or select a quick topic below.</p>
-          </div>
-        </div>
-
-        {/* Popular Tickers Bar */}
-        <div className="ai-quick-tickers">
-          <span className="ai-quick-label">Quick Stock Deep Dive:</span>
-          {POPULAR_RESEARCH_TICKERS.map((item) => (
-            <button
-              key={item.symbol}
-              type="button"
-              className={`stock-chip ${activeTicker === item.symbol ? "active" : ""}`}
-              onClick={() => handleSelectTickerChip(item.symbol)}
-              disabled={loading}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Input Form */}
-        <form onSubmit={handleFormSubmit} className="ai-question-row">
-          <textarea
+      {/* Query Search Form & Quick Chips */}
+      <section className="ai-search-panel">
+        <form className="ai-query-form" onSubmit={handleFormSubmit}>
+          <input
+            type="text"
+            className="ai-query-input"
             value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                handleFormSubmit();
-              }
-            }}
-            placeholder="Ask anything (e.g. Why is Reliance bullish? Analyze TCS MACD crossover. Explain RSI 14...)"
-            rows={3}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Ask AI a research question (e.g. 'Analyze TCS moving averages and momentum')..."
             disabled={loading}
           />
-
           <button
             type="submit"
-            className="ai-submit-button"
-            disabled={!question.trim() || loading}
+            className="primary-button-sm"
+            disabled={loading || !question.trim()}
           >
-            {loading ? (
-              <span>Synthesizing...</span>
-            ) : (
-              <>
-                Synthesize
-                <span>→</span>
-              </>
-            )}
+            {loading ? "Synthesizing..." : "✦ Run Analysis"}
           </button>
         </form>
 
-        {/* Suggested Prompt Chips */}
-        <div className="ai-suggestions">
-          <span>Curated Questions:</span>
-          {suggestedPrompts.slice(0, 4).map((p) => (
+        {/* Quick Ticker Chips */}
+        <div className="ai-chips-row">
+          <span className="chips-label">Stock Deep Dives:</span>
+          {POPULAR_RESEARCH_TICKERS.map((sym) => (
             <button
-              key={p.id}
+              key={sym}
               type="button"
-              onClick={() => handleSelectPrompt(p.prompt, p.ticker)}
+              className={`stock-chip ${activeTicker === sym ? "active" : ""}`}
+              onClick={() => handleSelectTickerChip(sym)}
               disabled={loading}
             >
-              {p.label}
+              {sym.replace(".NS", "")}
             </button>
           ))}
         </div>
+
+        {/* Suggested Prompts */}
+        {suggestedPrompts.length > 0 && (
+          <div className="ai-suggested-prompts-row">
+            <span className="chips-label">Suggested:</span>
+            {suggestedPrompts.slice(0, 3).map((item, idx) => (
+              <button
+                key={idx}
+                type="button"
+                className="prompt-chip"
+                onClick={() => handleSelectPrompt(item.prompt, item.ticker)}
+                disabled={loading}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* 3. Error Alert */}
+      {/* Error Alert */}
       {error && (
-        <section className="error-card" style={{ marginBottom: "24px" }}>
-          <strong>Research Engine Notice</strong>
+        <div className="error-card" style={{ marginBottom: "20px" }}>
+          <strong>Research Notice</strong>
           <p>{error}</p>
-        </section>
+        </div>
       )}
 
-      {/* 4. Loading State */}
+      {/* Loading State */}
       {loading && (
-        <section className="loading-card" style={{ marginBottom: "24px" }}>
-          <div className="loader" />
-          <div>
-            <strong>Analyzing Market Evidence...</strong>
-            <p>Querying real-time NSE price action, computing multi-timeframe indicators, and synthesizing reasoning.</p>
-          </div>
-        </section>
+        <div className="loading-card" style={{ marginBottom: "20px" }}>
+          <p>Synthesizing real-time market data, technical indicators, and forward scenarios...</p>
+        </div>
       )}
 
-      {/* 5. Rich AI Research Report */}
+      {/* Research Report Output */}
       {report && !loading && (
-        <div className="ai-report-container">
-          {/* Executive Thesis Card */}
+        <div className="ai-report-panel">
+          {/* Executive Thesis */}
           <section className="ai-thesis-card">
-            <div className="ai-thesis-topbar">
-              <div className="ai-thesis-tags">
-                <span className={`ai-sentiment-badge ${getSentimentClass(report.sentiment)}`}>
-                  ● {report.sentiment.toUpperCase()} OUTLOOK
-                </span>
-                <span className="ai-category-tag">
-                  {report.category.replace(/_/g, " ").toUpperCase()}
-                </span>
+            <div className="thesis-header-row">
+              <div>
+                <h2>{report.companyName || report.symbol || "Executive Research Thesis"}</h2>
+                {report.symbol && <span className="thesis-ticker-badge">{report.symbol}</span>}
               </div>
-
-              <div className="ai-confidence-box">
-                <span>REASONING CONVERGENCE</span>
-                <strong>{report.confidenceScore}%</strong>
+              <div className="thesis-meta-pill">
+                Sentiment: <strong>{report.sentiment}</strong> ({report.confidenceScore}% Convergence)
               </div>
             </div>
 
-            <div className="ai-thesis-content">
-              {report.companyName && (
-                <div className="ai-report-company">
-                  <h2>{report.companyName}</h2>
-                  {report.symbol && <span className="ai-ticker-pill">{report.symbol}</span>}
-                </div>
-              )}
-              <p className="ai-executive-thesis">{report.executiveThesis}</p>
-            </div>
+            <p className="thesis-body-text">{report.executiveThesis}</p>
 
             {report.symbol && !report.symbol.startsWith("^") && (
-              <div className="ai-thesis-action-row">
+              <div style={{ marginTop: "14px" }}>
                 <button
                   type="button"
-                  className="ai-view-chart-btn"
+                  className="secondary-button-sm"
                   onClick={() => openStockInDashboard(report.symbol)}
                 >
-                  View Full Interactive Chart in Dashboard →
+                  Open Interactive Chart →
                 </button>
               </div>
             )}
           </section>
 
-          {/* Technical Metric Snapshot (if available) */}
+          {/* Technical Metric Snapshot */}
           {report.technicalSummary && (
-            <section className="ai-metrics-snapshot">
-              <div className="ai-metric-item">
-                <span>LATEST CLOSE</span>
+            <section className="ai-metrics-row">
+              <div className="ai-metric-cell">
+                <span>Latest Close</span>
                 <strong>₹{report.technicalSummary.close.toFixed(2)}</strong>
-                <small className={report.technicalSummary.change >= 0 ? "positive-text" : "negative-text"}>
-                  {report.technicalSummary.change >= 0 ? "+" : ""}
-                  {report.technicalSummary.change_percent.toFixed(2)}%
-                </small>
               </div>
-              <div className="ai-metric-item">
-                <span>RSI 14 (MOMENTUM)</span>
+              <div className="ai-metric-cell">
+                <span>RSI 14</span>
                 <strong>{report.technicalSummary.rsi_14.toFixed(1)}</strong>
-                <small>{report.technicalSummary.rsi_14 >= 50 ? "Bullish Zone" : "Bearish Zone"}</small>
               </div>
-              <div className="ai-metric-item">
-                <span>MACD SPREAD</span>
+              <div className="ai-metric-cell">
+                <span>MACD</span>
                 <strong>{report.technicalSummary.macd.toFixed(2)}</strong>
-                <small>Sig: {report.technicalSummary.macd_signal.toFixed(2)}</small>
               </div>
-              <div className="ai-metric-item">
-                <span>20-DAY SMA</span>
+              <div className="ai-metric-cell">
+                <span>20-Day SMA</span>
                 <strong>₹{report.technicalSummary.sma_20.toFixed(2)}</strong>
-                <small>{report.technicalSummary.close >= report.technicalSummary.sma_20 ? "Above Support" : "Below SMA"}</small>
               </div>
-              <div className="ai-metric-item">
-                <span>50-DAY SMA</span>
+              <div className="ai-metric-cell">
+                <span>50-Day SMA</span>
                 <strong>₹{report.technicalSummary.sma_50.toFixed(2)}</strong>
-                <small>{report.technicalSummary.close >= report.technicalSummary.sma_50 ? "Intermediate Bullish" : "Intermediate Caution"}</small>
               </div>
-              <div className="ai-metric-item">
-                <span>20D VOLATILITY</span>
+              <div className="ai-metric-cell">
+                <span>20D Volatility</span>
                 <strong>{(report.technicalSummary.volatility_20 * 100).toFixed(1)}%</strong>
-                <small>Annualized</small>
               </div>
             </section>
           )}
 
-          {/* Key Drivers Grid */}
-          <section className="ai-section-block">
-            <div className="section-heading-row">
-              <div>
-                <span className="section-label">EVIDENCE SYNTHESIS</span>
-                <h2>Key Drivers & Technical Catalysts</h2>
-              </div>
-            </div>
-
+          {/* Key Drivers */}
+          <section className="ai-sub-section">
+            <h2>Key Drivers & Catalysts</h2>
             <div className="ai-drivers-grid">
               {report.keyDrivers.map((driver, idx) => (
-                <article key={idx} className="ai-driver-card">
-                  <div className="ai-driver-header">
-                    <span className={`ai-driver-chip ${driver.impact}`}>
-                      {driver.impact.toUpperCase()}
-                    </span>
-                    <h3>{driver.title}</h3>
+                <div key={idx} className="ai-driver-card">
+                  <div className="driver-top">
+                    <span className={`status-pill ${driver.impact}`}>{driver.impact.toUpperCase()}</span>
+                    <strong>{driver.title}</strong>
                   </div>
                   <p>{driver.description}</p>
-                </article>
+                </div>
               ))}
             </div>
           </section>
 
-          {/* Scenario Analysis: Bull vs Bear */}
-          <section className="ai-section-block">
-            <div className="section-heading-row">
-              <div>
-                <span className="section-label">FORWARD SCENARIOS</span>
-                <h2>Scenario Planning & Key Inflection Levels</h2>
+          {/* Scenarios: Bull vs Bear */}
+          <section className="ai-sub-section">
+            <h2>Forward Scenarios</h2>
+            <div className="ai-scenarios-grid">
+              <div className="scenario-card bull">
+                <h3>Bull Scenario: {report.bullScenario.title}</h3>
+                <div className="scenario-row">
+                  <span>Trigger:</span>
+                  <strong>{report.bullScenario.triggerCondition}</strong>
+                </div>
+                <div className="scenario-row">
+                  <span>Target Area:</span>
+                  <strong className="positive-text">{report.bullScenario.targetArea}</strong>
+                </div>
+                <div className="scenario-row">
+                  <span>Probability:</span>
+                  <span>{report.bullScenario.probability}</span>
+                </div>
               </div>
-            </div>
 
-            <div className="ai-scenario-grid">
-              <article className="ai-scenario-card bull">
-                <div className="ai-scenario-header">
-                  <span className="scenario-icon">↗</span>
-                  <div>
-                    <span className="scenario-badge bull">BULLISH SCENARIO</span>
-                    <h3>{report.bullScenario.title}</h3>
-                  </div>
+              <div className="scenario-card bear">
+                <h3>Bear Scenario: {report.bearScenario.title}</h3>
+                <div className="scenario-row">
+                  <span>Trigger:</span>
+                  <strong>{report.bearScenario.triggerCondition}</strong>
                 </div>
-                <div className="scenario-detail-row">
-                  <strong>Trigger Condition:</strong>
-                  <span>{report.bullScenario.triggerCondition}</span>
+                <div className="scenario-row">
+                  <span>Support Area:</span>
+                  <strong className="negative-text">{report.bearScenario.targetArea}</strong>
                 </div>
-                <div className="scenario-detail-row">
-                  <strong>Target Area:</strong>
-                  <span className="positive-text">{report.bullScenario.targetArea}</span>
+                <div className="scenario-row">
+                  <span>Probability:</span>
+                  <span>{report.bearScenario.probability}</span>
                 </div>
-                <div className="scenario-probability">
-                  Probability: <strong>{report.bullScenario.probability}</strong>
-                </div>
-              </article>
-
-              <article className="ai-scenario-card bear">
-                <div className="ai-scenario-header">
-                  <span className="scenario-icon">↘</span>
-                  <div>
-                    <span className="scenario-badge bear">BEARISH SCENARIO</span>
-                    <h3>{report.bearScenario.title}</h3>
-                  </div>
-                </div>
-                <div className="scenario-detail-row">
-                  <strong>Trigger Condition:</strong>
-                  <span>{report.bearScenario.triggerCondition}</span>
-                </div>
-                <div className="scenario-detail-row">
-                  <strong>Support Area:</strong>
-                  <span className="negative-text">{report.bearScenario.targetArea}</span>
-                </div>
-                <div className="scenario-probability">
-                  Probability: <strong>{report.bearScenario.probability}</strong>
-                </div>
-              </article>
+              </div>
             </div>
           </section>
 
-          {/* Detailed Narrative & Risk Factors */}
-          <div className="ai-detail-split-grid">
-            <section className="ai-detailed-narrative">
-              <div className="section-heading-row">
-                <div>
-                  <span className="section-label">IN-DEPTH NARRATIVE</span>
-                  <h2>Technical Breakdown & Market Context</h2>
-                </div>
-              </div>
-              <div className="ai-narrative-text">
-                {report.detailedAnalysis.split("\n\n").map((para, i) => (
-                  <p key={i}>{para.replace(/^###\s+/g, "")}</p>
-                ))}
-              </div>
-            </section>
+          {/* Detailed Narrative & Risks */}
+          <section className="ai-sub-section">
+            <h2>Detailed Analysis & Risks</h2>
+            <div className="ai-narrative-box">
+              {report.detailedAnalysis.split("\n\n").map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </div>
 
-            <section className="ai-risk-panel">
-              <div className="section-heading-row">
-                <div>
-                  <span className="section-label">RISK ASSESSMENT</span>
-                  <h2>Key Risk Factors</h2>
-                </div>
+            {report.riskFactors && report.riskFactors.length > 0 && (
+              <div className="ai-risks-box">
+                <strong>Key Risk Factors:</strong>
+                <ul>
+                  {report.riskFactors.map((risk, i) => (
+                    <li key={i}>{risk}</li>
+                  ))}
+                </ul>
               </div>
-              <ul className="ai-risk-list">
-                {report.riskFactors.map((risk, i) => (
-                  <li key={i}>
-                    <span className="risk-dot">⚠️</span>
-                    <p>{risk}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
+            )}
+          </section>
 
-          {/* Suggested Follow-up Questions */}
+          {/* Follow-up Prompts */}
           {report.suggestedFollowUps && report.suggestedFollowUps.length > 0 && (
-            <section className="ai-followups-card">
-              <div className="ai-followups-title">
-                <span>✦</span>
-                <strong>Explore Follow-up Questions:</strong>
-              </div>
+            <section className="ai-sub-section">
+              <h2>Suggested Follow-ups</h2>
               <div className="ai-followup-chips">
-                {report.suggestedFollowUps.map((fu, idx) => (
+                {report.suggestedFollowUps.map((q, idx) => (
                   <button
                     key={idx}
                     type="button"
-                    className="ai-followup-btn"
-                    onClick={() => handleSelectPrompt(fu, report.symbol)}
+                    className="prompt-chip"
+                    onClick={() => handleSelectPrompt(q, report.symbol)}
                   >
-                    {fu} →
+                    "{q}"
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* History */}
+          {history.length > 1 && (
+            <section className="ai-sub-section">
+              <h2>Recent Queries</h2>
+              <div className="ai-history-list">
+                {history.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="history-row-item"
+                    onClick={() => {
+                      setQuestion(item.query);
+                      void runAnalysis(item.query);
+                    }}
+                  >
+                    <span>{item.query}</span>
+                    <small>{item.timestamp}</small>
                   </button>
                 ))}
               </div>
@@ -494,35 +410,6 @@ function AIInsightsPage() {
           )}
         </div>
       )}
-
-      {/* 6. Session History Drawer / Bar */}
-      {history.length > 1 && (
-        <section className="ai-history-section">
-          <span className="section-label">RECENT INQUIRIES IN THIS SESSION</span>
-          <div className="ai-history-chips">
-            {history.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="ai-history-chip"
-                onClick={() => handleSelectPrompt(item.query)}
-              >
-                <span className="history-time">{item.timestamp}</span>
-                <span className="history-text">{item.query}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 7. Educational Disclaimer */}
-      <section className="ai-disclaimer" style={{ marginTop: "32px" }}>
-        <strong>Research tool, not financial advice.</strong>
-        <p>
-          AlphaVision AI is designed to help users research and synthesize market data and mathematical technical indicators.
-          Its output should not be treated as a guarantee of future performance or a substitute for independent financial advice.
-        </p>
-      </section>
     </main>
   );
 }

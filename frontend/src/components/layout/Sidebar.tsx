@@ -12,6 +12,11 @@ const menuItems = [
     path: "/app",
   },
   {
+    icon: "📈",
+    label: "Stock Analysis",
+    path: "/app/stocks",
+  },
+  {
     icon: "▥",
     label: "Markets",
     path: "/app/markets",

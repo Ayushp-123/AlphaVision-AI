@@ -1,12 +1,17 @@
 import type { StockAnalysis } from "../types/analysis";
 
-export interface IndicatorExplanation {
+export interface IndicatorItem {
   name: string;
   valueDisplay: string;
-  statusLabel: string;
-  statusType: "positive" | "negative" | "warning" | "neutral";
-  explanation: string;
+  meaning: string;
   whyItMatters: string;
+  sentiment: "positive" | "negative" | "warning" | "neutral";
+}
+
+export interface GroupedIndicators {
+  momentum: IndicatorItem[];
+  trend: IndicatorItem[];
+  risk: IndicatorItem[];
 }
 
 export interface TechnicalScoreResult {
@@ -22,17 +27,12 @@ export interface TechnicalScoreResult {
 }
 
 /**
- * Calculate deterministic composite Technical Signal Score (0-100)
- *
- * Components:
- * - RSI (0-35 points): Evaluates momentum alignment
- * - MACD (0-35 points): Evaluates trend acceleration vs signal
- * - Trend Alignment (0-30 points): Evaluates price position relative to 20-day and 50-day moving averages
+ * Deterministic composite Technical Signal Score (0-100)
  */
 export function calculateTechnicalScore(analysis: StockAnalysis): TechnicalScoreResult {
   const { close, sma_20, sma_50, rsi_14, macd, macd_signal } = analysis;
 
-  // 1. RSI Component (0 to 35 pts)
+  // 1. RSI (0 to 35 pts)
   let rsiScore: number;
   if (rsi_14 >= 50) {
     if (rsi_14 <= 70) {
@@ -50,7 +50,7 @@ export function calculateTechnicalScore(analysis: StockAnalysis): TechnicalScore
     }
   }
 
-  // 2. MACD Component (0 to 35 pts)
+  // 2. MACD (0 to 35 pts)
   let macdScore: number;
   const macdBullishCross = macd > macd_signal;
   const macdPositiveZone = macd > 0;
@@ -65,7 +65,7 @@ export function calculateTechnicalScore(analysis: StockAnalysis): TechnicalScore
     macdScore = 6;
   }
 
-  // 3. Trend Alignment Component (0 to 30 pts)
+  // 3. Trend Alignment (0 to 30 pts)
   let trendScore = 0;
   if (close >= sma_20) trendScore += 15;
   if (sma_20 >= sma_50) trendScore += 15;
@@ -78,17 +78,17 @@ export function calculateTechnicalScore(analysis: StockAnalysis): TechnicalScore
   let summary: string;
 
   if (score >= 70) {
-    label = "Constructive Momentum";
+    label = "Bullish Setup";
     headline = "Positive Momentum & Trend Alignment";
-    summary = "Price is trading above key moving averages with supportive RSI and positive MACD momentum. Short-term signals reflect buyer strength.";
+    summary = "Price is trading above key moving averages with supportive RSI and positive MACD.";
   } else if (score >= 50) {
-    label = "Moderate Strength";
-    headline = "Mild Upward Bias";
-    summary = "Selected momentum indicators are positive, though trend confirmation across longer moving averages remains developing.";
+    label = "Neutral / Developing";
+    headline = "Moderate Strength";
+    summary = "Selected momentum indicators are positive, though longer trend confirmation is developing.";
   } else {
-    label = "Cautious / Bearish Momentum";
-    headline = "Downward Pressure Observed";
-    summary = "Price is trading below key moving averages with subdued RSI and negative MACD trajectory. Near-term indicators suggest caution.";
+    label = "Bearish Setup";
+    headline = "Downward Pressure";
+    summary = "Price is below key moving averages with subdued RSI and negative MACD trajectory.";
   }
 
   return {
@@ -99,170 +99,101 @@ export function calculateTechnicalScore(analysis: StockAnalysis): TechnicalScore
     components: {
       rsiScore: Math.round(rsiScore),
       macdScore: Math.round(macdScore),
-      trendScore,
+      trendScore: Math.round(trendScore),
     },
   };
 }
 
 /**
- * Generate human-readable explanations for all core technical indicators.
- * Follows the SHOW → EXPLAIN → WHY IT MATTERS principle.
+ * Grouped Technical Indicators Breakdown: VALUE -> MEANING -> WHY IT MATTERS
  */
-export function getIndicatorExplanations(analysis: StockAnalysis): IndicatorExplanation[] {
-  const { close, sma_20, sma_50, ema_20, rsi_14, macd, macd_signal, macd_histogram, volatility_20 } = analysis;
+export function getGroupedIndicators(analysis: StockAnalysis): GroupedIndicators {
+  const { close, sma_20, sma_50, ema_20, rsi_14, macd, macd_signal, macd_histogram, volatility_20, cumulative_return } = analysis;
 
-  const explanations: IndicatorExplanation[] = [];
+  // --- Momentum Group ---
+  const momentum: IndicatorItem[] = [
+    {
+      name: "RSI 14",
+      valueDisplay: rsi_14.toFixed(1),
+      meaning: rsi_14 >= 70 ? "Overbought" : rsi_14 <= 30 ? "Oversold" : rsi_14 > 50 ? "Positive Momentum" : "Subdued Momentum",
+      whyItMatters: rsi_14 > 50 ? "RSI is above 50, indicating buying volume outpaces selling pressure." : "RSI is below 50, indicating seller pressure in recent sessions.",
+      sentiment: rsi_14 >= 70 ? "warning" : rsi_14 <= 30 ? "warning" : rsi_14 > 50 ? "positive" : "negative",
+    },
+    {
+      name: "MACD (12, 26, 9)",
+      valueDisplay: `${macd.toFixed(2)} (Signal: ${macd_signal.toFixed(2)})`,
+      meaning: macd > macd_signal ? (macd > 0 ? "Bullish Crossover" : "Improving Trajectory") : "Bearish Alignment",
+      whyItMatters: macd > macd_signal ? "MACD line is above signal line, confirming upward acceleration." : "MACD line is below signal line, showing momentum cooling.",
+      sentiment: macd > macd_signal ? "positive" : "negative",
+    },
+    {
+      name: "MACD Histogram",
+      valueDisplay: macd_histogram.toFixed(2),
+      meaning: macd_histogram >= 0 ? "Expanding Bullish Spread" : "Expanding Bearish Spread",
+      whyItMatters: macd_histogram >= 0 ? "Momentum spread is positive and supportive." : "Momentum spread reflects near-term drag.",
+      sentiment: macd_histogram >= 0 ? "positive" : "negative",
+    },
+  ];
 
-  // --- 1. RSI 14 ---
-  let rsiStatusLabel: string;
-  let rsiStatusType: IndicatorExplanation["statusType"];
-  let rsiExplanation: string;
-  let rsiWhy: string;
+  // --- Trend Group ---
+  const trend: IndicatorItem[] = [
+    {
+      name: "20-Day SMA",
+      valueDisplay: `₹${sma_20.toFixed(2)}`,
+      meaning: close >= sma_20 ? "Trading Above SMA 20" : "Trading Below SMA 20",
+      whyItMatters: close >= sma_20 ? "Short-term trend support is holding." : "Short-term trend resistance is overhead.",
+      sentiment: close >= sma_20 ? "positive" : "negative",
+    },
+    {
+      name: "50-Day SMA",
+      valueDisplay: `₹${sma_50.toFixed(2)}`,
+      meaning: close >= sma_50 ? "Trading Above SMA 50" : "Trading Below SMA 50",
+      whyItMatters: close >= sma_50 ? "Intermediate baseline trend remains healthy." : "Intermediate baseline is under pressure.",
+      sentiment: close >= sma_50 ? "positive" : "negative",
+    },
+    {
+      name: "20-Day EMA",
+      valueDisplay: `₹${ema_20.toFixed(2)}`,
+      meaning: close >= ema_20 ? "Above Fast Trend Average" : "Below Fast Trend Average",
+      whyItMatters: close >= ema_20 ? "Fast responsive exponential average confirms near-term buyer support." : "Fast exponential average shows near-term selling.",
+      sentiment: close >= ema_20 ? "positive" : "negative",
+    },
+  ];
 
-  if (rsi_14 >= 70) {
-    rsiStatusLabel = "Overbought (High Momentum)";
-    rsiStatusType = "warning";
-    rsiExplanation = `RSI is at ${rsi_14.toFixed(1)}, indicating strong upward price velocity that has reached traditionally overbought territory.`;
-    rsiWhy = "While high RSI confirms strong buying power, prolonged overbought conditions can indicate increased likelihood of near-term consolidation or pullback.";
-  } else if (rsi_14 <= 30) {
-    rsiStatusLabel = "Oversold (Weak Momentum)";
-    rsiStatusType = "positive";
-    rsiExplanation = `RSI is at ${rsi_14.toFixed(1)}, reflecting intense recent selling pressure in deeply oversold territory.`;
-    rsiWhy = "Oversold levels show seller exhaustion where price may seek support or stabilize, though strong downtrends can remain oversold.";
-  } else if (rsi_14 > 50) {
-    rsiStatusLabel = "Positive Momentum";
-    rsiStatusType = "positive";
-    rsiExplanation = `RSI is at ${rsi_14.toFixed(1)}, holding above the 50 centerline to indicate that buying volume currently outpaces selling pressure.`;
-    rsiWhy = "Holding above 50 generally provides support for upward price continuation when accompanied by moving-average trend alignment.";
-  } else {
-    rsiStatusLabel = "Subdued Momentum";
-    rsiStatusType = "negative";
-    rsiExplanation = `RSI is at ${rsi_14.toFixed(1)}, below the 50 centerline, indicating that selling pressure has recently weighed on price action.`;
-    rsiWhy = "Sub-50 readings indicate cautious market sentiment and suggest waiting for positive momentum confirmation before expecting sustained advances.";
-  }
-
-  explanations.push({
-    name: "RSI 14",
-    valueDisplay: rsi_14.toFixed(2),
-    statusLabel: rsiStatusLabel,
-    statusType: rsiStatusType,
-    explanation: rsiExplanation,
-    whyItMatters: rsiWhy,
-  });
-
-  // --- 2. MACD ---
-  const isMacdBullish = macd > macd_signal;
-  const isMacdPositive = macd > 0;
-  let macdStatusLabel: string;
-  let macdStatusType: IndicatorExplanation["statusType"];
-  let macdExplanation: string;
-  const macdWhy = "MACD tracks the relationship between a 12-day and 26-day exponential moving average to capture shifts in trend momentum.";
-
-  if (isMacdBullish && isMacdPositive) {
-    macdStatusLabel = "Bullish Momentum";
-    macdStatusType = "positive";
-    macdExplanation = `MACD (${macd.toFixed(2)}) is above its Signal line (${macd_signal.toFixed(2)}) in positive territory, confirming upward momentum.`;
-  } else if (isMacdBullish && !isMacdPositive) {
-    macdStatusLabel = "Improving Momentum";
-    macdStatusType = "positive";
-    macdExplanation = `MACD (${macd.toFixed(2)}) crossed above its Signal line (${macd_signal.toFixed(2)}), signalling an early momentum recovery from lower levels.`;
-  } else if (!isMacdBullish && isMacdPositive) {
-    macdStatusLabel = "Momentum Slowing";
-    macdStatusType = "warning";
-    macdExplanation = `MACD (${macd.toFixed(2)}) has dipped below its Signal line (${macd_signal.toFixed(2)}), suggesting short-term momentum is cooling.`;
-  } else {
-    macdStatusLabel = "Bearish Momentum";
-    macdStatusType = "negative";
-    macdExplanation = `MACD (${macd.toFixed(2)}) is below its Signal line (${macd_signal.toFixed(2)}) in negative territory, showing persistent downward momentum.`;
-  }
-
-  explanations.push({
-    name: "MACD (12, 26, 9)",
-    valueDisplay: `${macd.toFixed(2)} / Sig: ${macd_signal.toFixed(2)} (Hist: ${macd_histogram.toFixed(2)})`,
-    statusLabel: macdStatusLabel,
-    statusType: macdStatusType,
-    explanation: macdExplanation,
-    whyItMatters: macdWhy,
-  });
-
-  // --- 3. 20-Day & 50-Day Moving Averages ---
-  const priceAboveSma20 = close >= sma_20;
-  const sma20AboveSma50 = sma_20 >= sma_50;
-  let maStatusLabel: string;
-  let maStatusType: IndicatorExplanation["statusType"];
-  let maExplanation: string;
-  const maWhy = "Moving averages smooth daily price volatility. The 20-day SMA represents short-term support/resistance, while the 50-day SMA tracks intermediate trend health.";
-
-  if (priceAboveSma20 && sma20AboveSma50) {
-    maStatusLabel = "Healthy Uptrend Alignment";
-    maStatusType = "positive";
-    maExplanation = `Current price (₹${close.toFixed(2)}) is trading above SMA 20 (₹${sma_20.toFixed(2)}), and SMA 20 is above SMA 50 (₹${sma_50.toFixed(2)}).`;
-  } else if (priceAboveSma20 && !sma20AboveSma50) {
-    maStatusLabel = "Short-Term Recovery";
-    maStatusType = "positive";
-    maExplanation = `Price (₹${close.toFixed(2)}) has reclaimed its 20-day SMA (₹${sma_20.toFixed(2)}), though the 50-day SMA (₹${sma_50.toFixed(2)}) remains overhead.`;
-  } else if (!priceAboveSma20 && sma20AboveSma50) {
-    maStatusLabel = "Pullback in Uptrend";
-    maStatusType = "warning";
-    maExplanation = `Price (₹${close.toFixed(2)}) has pulled back below SMA 20 (₹${sma_20.toFixed(2)}), but remains supported near or above SMA 50 (₹${sma_50.toFixed(2)}).`;
-  } else {
-    maStatusLabel = "Downtrend / Below Averages";
-    maStatusType = "negative";
-    maExplanation = `Price (₹${close.toFixed(2)}) is trading below both its 20-day SMA (₹${sma_20.toFixed(2)}) and 50-day SMA (₹${sma_50.toFixed(2)}).`;
-  }
-
-  explanations.push({
-    name: "Moving Averages (SMA 20 & 50)",
-    valueDisplay: `SMA 20: ₹${sma_20.toFixed(2)} | SMA 50: ₹${sma_50.toFixed(2)}`,
-    statusLabel: maStatusLabel,
-    statusType: maStatusType,
-    explanation: maExplanation,
-    whyItMatters: maWhy,
-  });
-
-  // --- 4. 20-Day Exponential Moving Average (EMA 20) ---
-  const priceAboveEma20 = close >= ema_20;
-  explanations.push({
-    name: "EMA 20 (Fast Trend)",
-    valueDisplay: `₹${ema_20.toFixed(2)}`,
-    statusLabel: priceAboveEma20 ? "Above Fast Average" : "Below Fast Average",
-    statusType: priceAboveEma20 ? "positive" : "negative",
-    explanation: priceAboveEma20
-      ? `Price (₹${close.toFixed(2)}) is currently holding above its 20-day exponential average (₹${ema_20.toFixed(2)}).`
-      : `Price (₹${close.toFixed(2)}) is trading below its 20-day exponential average (₹${ema_20.toFixed(2)}).`,
-    whyItMatters:
-      "The EMA puts greater mathematical weight on the most recent trading days, making it more responsive to fresh momentum changes than simple moving averages.",
-  });
-
-  // --- 5. Volatility (20-Day Annualized) ---
+  // --- Risk & Return Group ---
   const volPct = volatility_20 * 100;
-  let volStatusLabel: string;
-  let volStatusType: IndicatorExplanation["statusType"];
-  let volExplanation: string;
-  const volWhy = "Annualized volatility measures the dispersion of daily returns. Lower volatility suggests price stability, while higher volatility indicates wider price fluctuations.";
+  const retPct = cumulative_return * 100;
 
-  if (volatility_20 >= 0.35) {
-    volStatusLabel = "High Volatility";
-    volStatusType = "warning";
-    volExplanation = `Annualized volatility is elevated at ${volPct.toFixed(1)}%, indicating large intraday swings and higher price variance.`;
-  } else if (volatility_20 >= 0.20) {
-    volStatusLabel = "Moderate Volatility";
-    volStatusType = "neutral";
-    volExplanation = `Annualized volatility is measured at ${volPct.toFixed(1)}%, standard for active Indian large-cap equities.`;
-  } else {
-    volStatusLabel = "Low Volatility";
-    volStatusType = "positive";
-    volExplanation = `Annualized volatility is low at ${volPct.toFixed(1)}%, indicating orderly, tight price action.`;
-  }
+  const risk: IndicatorItem[] = [
+    {
+      name: "20-Day Volatility",
+      valueDisplay: `${volPct.toFixed(1)}%`,
+      meaning: volPct <= 20 ? "Low Volatility (Orderly)" : volPct <= 35 ? "Normal Market Volatility" : "Elevated Volatility",
+      whyItMatters: volPct <= 25 ? "Price action is orderly with steady intraday ranges." : "Wider price swings require attentive risk management.",
+      sentiment: volPct <= 25 ? "positive" : volPct <= 35 ? "neutral" : "warning",
+    },
+    {
+      name: "Cumulative Return",
+      valueDisplay: `${retPct >= 0 ? "+" : ""}${retPct.toFixed(1)}%`,
+      meaning: retPct >= 0 ? "Positive Net Performance" : "Negative Net Performance",
+      whyItMatters: `Total return over the selected analysis timeframe.`,
+      sentiment: retPct >= 0 ? "positive" : "negative",
+    },
+  ];
 
-  explanations.push({
-    name: "20-Day Annualized Volatility",
-    valueDisplay: `${volPct.toFixed(2)}%`,
-    statusLabel: volStatusLabel,
-    statusType: volStatusType,
-    explanation: volExplanation,
-    whyItMatters: volWhy,
-  });
+  return { momentum, trend, risk };
+}
 
-  return explanations;
+// Backward compatible export for any existing callers
+export function getIndicatorExplanations(analysis: StockAnalysis) {
+  const grouped = getGroupedIndicators(analysis);
+  const flat = [...grouped.momentum, ...grouped.trend, ...grouped.risk];
+  return flat.map((i) => ({
+    name: i.name,
+    valueDisplay: i.valueDisplay,
+    statusLabel: i.meaning,
+    statusType: i.sentiment,
+    explanation: i.whyItMatters,
+    whyItMatters: i.whyItMatters,
+  }));
 }

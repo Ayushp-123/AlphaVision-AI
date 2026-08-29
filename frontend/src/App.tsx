@@ -1,3 +1,4 @@
+import React, { Suspense } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -5,18 +6,28 @@ import {
   Routes,
 } from "react-router-dom";
 
-import LandingPage from "./pages/LandingPage";
-import LoginPage from "./pages/LoginPage";
-import SignupPage from "./pages/SignupPage";
-
-import StockDashboard from "./pages/StockDashboard";
-import MarketsPage from "./pages/MarketsPage";
-import WatchlistPage from "./pages/WatchlistPage";
-import AIInsightsPage from "./pages/AIInsightsPage";
-import SettingsPage from "./pages/SettingsPage";
-
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import AppLayout from "./components/layout/AppLayout";
+
+// Route-based code splitting
+const LandingPage = React.lazy(() => import("./pages/LandingPage"));
+const LoginPage = React.lazy(() => import("./pages/LoginPage"));
+const SignupPage = React.lazy(() => import("./pages/SignupPage"));
+
+const OverviewPage = React.lazy(() => import("./pages/OverviewPage"));
+const StockDashboard = React.lazy(() => import("./pages/StockDashboard"));
+const MarketsPage = React.lazy(() => import("./pages/MarketsPage"));
+const WatchlistPage = React.lazy(() => import("./pages/WatchlistPage"));
+const AIInsightsPage = React.lazy(() => import("./pages/AIInsightsPage"));
+const SettingsPage = React.lazy(() => import("./pages/SettingsPage"));
+
+function PageLoader() {
+  return (
+    <div style={{ display: "grid", placeItems: "center", minHeight: "60vh", color: "#64748b", fontSize: "14px", fontWeight: 500 }}>
+      Loading workspace...
+    </div>
+  );
+}
 
 function ProtectedApp({
   children,
@@ -26,7 +37,9 @@ function ProtectedApp({
   return (
     <ProtectedRoute>
       <AppLayout>
-        {children}
+        <Suspense fallback={<PageLoader />}>
+          {children}
+        </Suspense>
       </AppLayout>
     </ProtectedRoute>
   );
@@ -35,82 +48,91 @@ function ProtectedApp({
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          {/* Public */}
+          <Route
+            path="/"
+            element={<LandingPage />}
+          />
 
-        {/* Public */}
-        <Route
-          path="/"
-          element={<LandingPage />}
-        />
+          <Route
+            path="/login"
+            element={<LoginPage />}
+          />
 
-        <Route
-          path="/login"
-          element={<LoginPage />}
-        />
+          <Route
+            path="/signup"
+            element={<SignupPage />}
+          />
 
-        <Route
-          path="/signup"
-          element={<SignupPage />}
-        />
+          {/* Protected application */}
+          <Route
+            path="/app"
+            element={
+              <ProtectedApp>
+                <OverviewPage />
+              </ProtectedApp>
+            }
+          />
 
-        {/* Protected application */}
-        <Route
-          path="/app"
-          element={
-            <ProtectedApp>
-              <StockDashboard />
-            </ProtectedApp>
-          }
-        />
+          <Route
+            path="/app/stocks"
+            element={
+              <ProtectedApp>
+                <StockDashboard />
+              </ProtectedApp>
+            }
+          />
 
-        <Route
-          path="/app/markets"
-          element={
-            <ProtectedApp>
-              <MarketsPage />
-            </ProtectedApp>
-          }
-        />
+          <Route
+            path="/app/markets"
+            element={
+              <ProtectedApp>
+                <MarketsPage />
+              </ProtectedApp>
+            }
+          />
 
-        <Route
-          path="/app/watchlist"
-          element={
-            <ProtectedApp>
-              <WatchlistPage />
-            </ProtectedApp>
-          }
-        />
+          <Route
+            path="/app/watchlist"
+            element={
+              <ProtectedApp>
+                <WatchlistPage />
+              </ProtectedApp>
+            }
+          />
 
-        <Route
-          path="/app/ai"
-          element={
-            <ProtectedApp>
-              <AIInsightsPage />
-            </ProtectedApp>
-          }
-        />
+          <Route
+            path="/app/ai"
+            element={
+              <ProtectedApp>
+                <AIInsightsPage />
+              </ProtectedApp>
+            }
+          />
 
-        <Route
-          path="/app/settings"
-          element={
-            <ProtectedApp>
-              <SettingsPage />
-            </ProtectedApp>
-          }
-        />
+          <Route
+            path="/app/settings"
+            element={
+              <ProtectedApp>
+                <SettingsPage />
+              </ProtectedApp>
+            }
+          />
 
-        {/* Fallback */}
-        <Route
-          path="*"
-          element={
-            <Navigate
-              to="/"
-              replace
-            />
-          }
-        />
-
-      </Routes>
+          {/* Fallback */}
+          <Route
+            path="*"
+            element={
+              <Navigate
+                to="/"
+                replace
+              />
+            }
+          />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

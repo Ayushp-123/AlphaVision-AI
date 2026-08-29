@@ -11,25 +11,18 @@ type WatchlistStock = {
   name: string;
 };
 
-const KNOWN_STOCK_NAMES: Record<string, string> = {
-  "RELIANCE.NS": "Reliance Industries Ltd.",
-  "TCS.NS": "Tata Consultancy Services Ltd.",
-  "INFY.NS": "Infosys Ltd.",
-  "HDFCBANK.NS": "HDFC Bank Ltd.",
-  "ICICIBANK.NS": "ICICI Bank Ltd.",
-  "SBIN.NS": "State Bank of India",
-  "BHARTIARTL.NS": "Bharti Airtel Ltd.",
-  "ITC.NS": "ITC Ltd.",
-  "TATAMOTORS.NS": "Tata Motors Ltd.",
-  "MARUTI.NS": "Maruti Suzuki India Ltd.",
-  "SUNPHARMA.NS": "Sun Pharmaceutical",
-  "BAJFINANCE.NS": "Bajaj Finance Ltd.",
-};
+const DEFAULT_STOCKS: WatchlistStock[] = [
+  { symbol: "RELIANCE.NS", name: "Reliance Industries Ltd." },
+  { symbol: "TCS.NS", name: "Tata Consultancy Services Ltd." },
+  { symbol: "HDFCBANK.NS", name: "HDFC Bank Ltd." },
+  { symbol: "INFY.NS", name: "Infosys Ltd." },
+];
 
-const DEFAULT_SYMBOLS = ["RELIANCE.NS", "TCS.NS", "INFY.NS", "HDFCBANK.NS"];
+function formatNumber(value: number | undefined | null) {
+  if (value === undefined || value === null || Number.isNaN(value)) {
+    return "—";
+  }
 
-function formatNumber(value: number | null | undefined) {
-  if (value === null || value === undefined) return "—";
   return value.toLocaleString("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -40,25 +33,26 @@ function WatchlistPage() {
   const navigate = useNavigate();
 
   const [stocks, setStocks] = useState<WatchlistStock[]>(() => {
-    try {
-      const saved = localStorage.getItem("alphavision_watchlist");
-      const list: string[] = saved ? JSON.parse(saved) : DEFAULT_SYMBOLS;
-      return list.map((sym) => ({
-        symbol: sym,
-        name: KNOWN_STOCK_NAMES[sym] || sym.replace(".NS", ""),
-      }));
-    } catch {
-      return DEFAULT_SYMBOLS.map((sym) => ({
-        symbol: sym,
-        name: KNOWN_STOCK_NAMES[sym] || sym.replace(".NS", ""),
-      }));
+    const saved = localStorage.getItem("alphavision_watchlist");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((item) =>
+            typeof item === "string"
+              ? { symbol: item, name: item.replace(".NS", "") }
+              : item,
+          );
+        }
+      } catch {
+        // use default fallback
+      }
     }
+    return DEFAULT_STOCKS;
   });
 
   const [quotes, setQuotes] = useState<Record<string, StockBatchQuoteItem>>({});
   const [loadingQuotes, setLoadingQuotes] = useState(false);
-
-  // Search autocomplete state
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<StockDirectoryItem[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -67,10 +61,9 @@ function WatchlistPage() {
   // Sync to localStorage
   useEffect(() => {
     try {
-      const symbols = stocks.map((s) => s.symbol);
-      localStorage.setItem("alphavision_watchlist", JSON.stringify(symbols));
+      localStorage.setItem("alphavision_watchlist", JSON.stringify(stocks));
     } catch (err) {
-      console.error("Failed to sync watchlist to localStorage:", err);
+      console.error("Failed to save watchlist to localStorage:", err);
     }
   }, [stocks]);
 
@@ -156,7 +149,7 @@ function WatchlistPage() {
       return;
     }
 
-    const stockName = nameToAdd || KNOWN_STOCK_NAMES[normalizedSymbol] || normalizedSymbol.replace(".NS", "");
+    const stockName = nameToAdd || normalizedSymbol.replace(".NS", "");
 
     setStocks((prev) => [
       ...prev,
@@ -175,7 +168,7 @@ function WatchlistPage() {
   }
 
   function openStock(symbol: string) {
-    navigate(`/app?symbol=${encodeURIComponent(symbol)}`);
+    navigate(`/app/stocks?symbol=${encodeURIComponent(symbol)}`);
   }
 
   function openAIForStock(symbol: string) {
@@ -187,206 +180,150 @@ function WatchlistPage() {
       {/* Page Header */}
       <div className="page-header">
         <div>
-          <span className="section-label">PERSONAL WORKSPACE</span>
-          <h1>Watchlist & Portfolio Monitor</h1>
+          <h1>Watchlist</h1>
           <p>
-            Track your saved Indian equities with live price quotes, percentage moves, and technical momentum health scorecards.
+            Track your saved Indian equities with live quotes and technical momentum signals.
           </p>
         </div>
 
-        <div className="watchlist-count-badge">
-          <span>★</span>
-          {stocks.length} Saved Equities
+        <div className="header-actions-row">
+          <button
+            type="button"
+            className="secondary-button-sm"
+            onClick={() => void handleRefreshQuotes()}
+            disabled={loadingQuotes}
+          >
+            {loadingQuotes ? "Syncing..." : "↻ Refresh"}
+          </button>
         </div>
       </div>
 
-      {/* Add Stock Section with Smart Search Autocomplete */}
-      <section className="watchlist-add-card">
-        <div>
-          <span className="section-label">EXPAND YOUR WATCHLIST</span>
-          <h2>Search and Add NSE Stocks</h2>
-          <p>Search by ticker (e.g. RELIANCE, TCS, BAJFINANCE) or company name.</p>
+      {/* Add Stock Search Input */}
+      <section className="watchlist-search-panel">
+        <div className="watchlist-input-row">
+          <input
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setShowDropdown(true);
+            }}
+            onFocus={() => setShowDropdown(true)}
+            placeholder="Search stock to add (e.g. RELIANCE, TCS, BAJFINANCE)..."
+          />
+
+          <button
+            type="button"
+            className="primary-button-sm"
+            onClick={() => handleAddStock(searchQuery)}
+            disabled={!searchQuery.trim()}
+          >
+            + Add to Watchlist
+          </button>
         </div>
 
-        <div className="watchlist-search-wrapper">
-          <div className="watchlist-add-row">
-            <input
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setShowDropdown(true);
-              }}
-              onFocus={() => setShowDropdown(true)}
-              placeholder="Search Indian stock (e.g. RELIANCE, TCS, INFY, HDFC)..."
-            />
-
-            <button
-              type="button"
-              className="analyze-button"
-              onClick={() => handleAddStock(searchQuery)}
-              disabled={!searchQuery.trim()}
-            >
-              Add Stock
-            </button>
+        {/* Autocomplete Dropdown */}
+        {showDropdown && searchResults.length > 0 && (
+          <div className="watchlist-autocomplete-dropdown">
+            {searchResults.map((item) => (
+              <button
+                key={item.symbol}
+                type="button"
+                className="autocomplete-item"
+                onClick={() => handleAddStock(item.symbol, item.name)}
+              >
+                <div className="autocomplete-info">
+                  <strong>{item.name}</strong>
+                  <span className="autocomplete-sym">{item.symbol}</span>
+                </div>
+                <span className="autocomplete-sector">{item.sector}</span>
+              </button>
+            ))}
           </div>
+        )}
 
-          {/* Autocomplete Dropdown */}
-          {showDropdown && searchResults.length > 0 && (
-            <div className="watchlist-autocomplete-dropdown">
-              {searchResults.map((item) => (
-                <button
-                  key={item.symbol}
-                  type="button"
-                  className="autocomplete-item"
-                  onClick={() => handleAddStock(item.symbol, item.name)}
-                >
-                  <div className="autocomplete-info">
-                    <strong>{item.name}</strong>
-                    <span className="autocomplete-sym">{item.symbol}</span>
-                  </div>
-                  <span className="autocomplete-sector">{item.sector}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {error && <p className="watchlist-error">{error}</p>}
+        {error && <p className="field-error">{error}</p>}
       </section>
 
-      {/* Saved Watchlist Stocks with Live Quotes & Scorecards */}
-      <section className="watchlist-panel">
-        <div className="panel-heading-row">
-          <div>
-            <span className="section-label">ACTIVE MONITOR</span>
-            <h2>Your Saved Equities</h2>
+      {/* Saved Equities List */}
+      <section className="watchlist-list-panel">
+        {stocks.length === 0 ? (
+          <div className="empty-state-box">
+            <p>Your watchlist is currently empty. Use the search bar above to add stocks.</p>
           </div>
-
-          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-            {loadingQuotes && <span className="market-loading" style={{ fontSize: "12px" }}>Syncing live prices...</span>}
-            <button
-              type="button"
-              className="stock-chip"
-              onClick={() => void handleRefreshQuotes()}
-              disabled={loadingQuotes}
-              style={{ fontSize: "12px", padding: "4px 10px" }}
-            >
-              ↻ Refresh Quotes
-            </button>
-          </div>
-        </div>
-
-        <div className="watchlist-list">
-          {stocks.length === 0 ? (
-            <div className="watchlist-empty">
-              <div className="market-empty-icon">☆</div>
-              <h3>Your watchlist is empty</h3>
-              <p>Search and add NSE stocks above to start monitoring.</p>
-            </div>
-          ) : (
-            stocks.map((stock) => {
+        ) : (
+          <div className="watchlist-rows-container">
+            {stocks.map((stock) => {
               const q = quotes[stock.symbol];
               const price = q?.price;
               const change = q?.change;
               const changePct = q?.changePercent;
               const positive = (changePct ?? 0) >= 0;
               const score = q?.technicalScore;
+              const cleanSym = stock.symbol.replace(".NS", "");
 
               return (
-                <article key={stock.symbol} className="watchlist-quote-row">
+                <div key={stock.symbol} className="watchlist-row-item">
                   {/* Stock Symbol & Name */}
                   <div
-                    className="watchlist-stock-info"
+                    className="watchlist-cell-stock"
                     onClick={() => openStock(stock.symbol)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") openStock(stock.symbol);
-                    }}
                   >
-                    <div className="watchlist-symbol">
-                      {stock.name.charAt(0).toUpperCase()}
-                    </div>
-
-                    <div>
-                      <strong>{stock.name}</strong>
-                      <span className="watchlist-sub-ticker">{stock.symbol}</span>
-                    </div>
+                    <strong>{cleanSym}</strong>
+                    <span className="watchlist-cell-name">{stock.name}</span>
                   </div>
 
                   {/* Live Price & Change */}
-                  <div className="watchlist-quote-price">
-                    {price !== null && price !== undefined ? (
-                      <>
-                        <strong>₹{formatNumber(price)}</strong>
-                        <span className={positive ? "positive-text" : "negative-text"}>
-                          {positive ? "+" : ""}₹{formatNumber(change)} ({positive ? "+" : ""}{changePct?.toFixed(2)}%)
-                        </span>
-                      </>
-                    ) : (
-                      <span className="quote-loading">—</span>
-                    )}
+                  <div className="watchlist-cell-price">
+                    <strong>₹{formatNumber(price)}</strong>
+                    <span className={positive ? "positive-text" : "negative-text"}>
+                      {positive ? "+" : ""}{changePct !== undefined && changePct !== null ? `${changePct.toFixed(2)}%` : "—"}
+                      {change !== undefined && change !== null ? ` (${positive ? "+" : ""}₹${formatNumber(change)})` : ""}
+                    </span>
                   </div>
 
-                  {/* Technical Signal Score Badge */}
-                  <div className="watchlist-score-box">
+                  {/* Technical Score */}
+                  <div className="watchlist-cell-score">
                     {score !== null && score !== undefined ? (
-                      <div className="watchlist-score-chip" title="Composite Technical Momentum Score">
-                        <span>TECHNICAL SCORE</span>
-                        <strong className={score >= 70 ? "positive-text" : score >= 50 ? "neutral-text" : "negative-text"}>
-                          {score}/100
-                        </strong>
-                      </div>
+                      <span className={`score-badge ${score >= 65 ? "bullish" : score <= 40 ? "bearish" : "neutral"}`}>
+                        Score {score}
+                      </span>
                     ) : (
-                      <span className="quote-sub-meta">Score pending</span>
+                      <span className="score-badge neutral">—</span>
                     )}
                   </div>
 
-                  {/* Action Buttons */}
-                  <div className="watchlist-actions-group">
+                  {/* Actions */}
+                  <div className="watchlist-cell-actions">
                     <button
                       type="button"
-                      className="watchlist-ai-btn"
-                      onClick={() => openAIForStock(stock.symbol)}
-                      title="AI Market Intelligence Deep Dive"
-                    >
-                      ✦ AI Insights
-                    </button>
-
-                    <button
-                      type="button"
-                      className="watchlist-analyze-btn"
+                      className="btn-action-chart"
                       onClick={() => openStock(stock.symbol)}
-                      title="Open Technical Chart"
                     >
-                      Chart →
+                      Chart
                     </button>
 
                     <button
                       type="button"
-                      className="remove-watchlist"
+                      className="btn-action-ai"
+                      onClick={() => openAIForStock(stock.symbol)}
+                    >
+                      ✦ AI
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn-action-remove"
                       onClick={() => removeStock(stock.symbol)}
-                      aria-label={`Remove ${stock.symbol}`}
+                      title="Remove from watchlist"
                     >
                       ✕
                     </button>
                   </div>
-                </article>
+                </div>
               );
-            })
-          )}
-        </div>
-      </section>
-
-      {/* Intelligence Note */}
-      <section className="watchlist-info">
-        <div className="watchlist-info-icon">✦</div>
-        <div>
-          <strong>AI-Powered Monitoring Active</strong>
-          <p>
-            Click <strong>✦ AI Insights</strong> on any watchlist stock to immediately generate evidence-based thesis, momentum breakdown, and scenario analysis.
-          </p>
-        </div>
+            })}
+          </div>
+        )}
       </section>
     </main>
   );
