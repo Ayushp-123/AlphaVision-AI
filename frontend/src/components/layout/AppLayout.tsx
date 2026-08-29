@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-
 import Sidebar from "./Sidebar";
 
 interface AppLayoutProps {
@@ -15,7 +14,6 @@ function AppLayout({
 
       <div className="dashboard-main">
         <header className="dashboard-topbar">
-
           <div className="mobile-brand">
             <div className="brand-mark">
               A
@@ -27,9 +25,15 @@ function AppLayout({
           </div>
 
           <div className="app-topbar-title">
-            Market Intelligence
+            Indian Market Intelligence
           </div>
 
+          <div className="topbar-actions">
+            <div className="market-page-status">
+              <span className="market-dot" />
+              NSE / BSE
+            </div>
+          </div>
         </header>
 
         {children}

@@ -1,7 +1,7 @@
-const API_BASE_URL = "http://localhost:8000";
+import { BACKEND_URL } from "../config/env";
 
 export async function checkBackendHealth() {
-  const response = await fetch(`${API_BASE_URL}/health`);
+  const response = await fetch(`${BACKEND_URL}/health`);
 
   if (!response.ok) {
     throw new Error("Backend health check failed");

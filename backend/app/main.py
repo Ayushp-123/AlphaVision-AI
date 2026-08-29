@@ -1,41 +1,35 @@
+"""Main FastAPI application entry point for AlphaVision AI."""
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import stocks
-from app.api.routes import analysis
-
+from app.core.config import settings
+from app.api.routes import stocks, analysis, ai
 
 app = FastAPI(
-    title="AlphaVision AI",
-    description="AI-Powered Indian Stock Market Intelligence Platform",
-    version="1.0.0",
+    title=settings.PROJECT_NAME,
+    description=settings.DESCRIPTION,
+    version=settings.VERSION,
+    docs_url="/docs",
+    redoc_url="/redoc",
 )
 
-
-# --------------------------------------------------
-# CORS
-# --------------------------------------------------
-
+# CORS Middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-    ],
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
-# --------------------------------------------------
-# Health Check
-# --------------------------------------------------
-
 @app.get("/")
 def root():
     return {
         "message": "AlphaVision AI API is running",
         "status": "healthy",
+        "version": settings.VERSION,
     }
 
 
@@ -43,13 +37,12 @@ def root():
 def health_check():
     return {
         "status": "healthy",
-        "service": "AlphaVision AI",
+        "service": settings.PROJECT_NAME,
+        "version": settings.VERSION,
     }
 
 
-# --------------------------------------------------
-# API Routers
-# --------------------------------------------------
-
+# Register API Routers
 app.include_router(stocks.router)
 app.include_router(analysis.router)
+app.include_router(ai.router)
